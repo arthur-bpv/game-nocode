@@ -63,6 +63,7 @@ func _setup_round() -> void:
 func _build_ui() -> void:
 	var background := ColorRect.new()
 	background.color = Color("07131a")
+	background.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	# O tabuleiro é desenhado pelo Control pai; este fundo precisa ficar atrás dele.
 	background.show_behind_parent = true
 	background.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -76,22 +77,23 @@ func _build_ui() -> void:
 	_title.add_theme_color_override("font_color", Color("40e4ff"))
 	add_child(_title)
 	_travel = Label.new()
-	_travel.position = Vector2(24, 239)
+	_travel.position = Vector2(24, 246)
 	_travel.size = Vector2(632, 22)
 	_travel.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_travel.text = "PACOTE-TREM PRONTO NA ESTAÇÃO"
 	_travel.add_theme_font_size_override("font_size", 14)
 	add_child(_travel)
 	_lever_status = Label.new()
-	_lever_status.position = Vector2(24, 268)
+	_lever_status.position = Vector2(24, 275)
 	_lever_status.size = Vector2(632, 22)
 	_lever_status.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_lever_status.add_theme_font_size_override("font_size", 15)
 	_lever_status.add_theme_color_override("font_color", Color("ffd45b"))
 	add_child(_lever_status)
 	var controls := HBoxContainer.new()
-	controls.position = Vector2(143, 300)
+	controls.position = Vector2(143, 312)
 	controls.size = Vector2(394, 46)
+	controls.alignment = BoxContainer.ALIGNMENT_CENTER
 	controls.add_theme_constant_override("separation", 8)
 	add_child(controls)
 	var left := Button.new()
@@ -113,8 +115,8 @@ func _build_ui() -> void:
 	right.pressed.connect(func() -> void: _move_lever(1))
 	controls.add_child(right)
 	_status = Label.new()
-	_status.position = Vector2(32, 356)
-	_status.size = Vector2(616, 45)
+	_status.position = Vector2(32, 367)
+	_status.size = Vector2(616, 64)
 	_status.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_status.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	_status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -183,16 +185,19 @@ func _update_controls() -> void:
 
 func _draw() -> void:
 	var viewport := size
-	var board := Rect2(20, 55, viewport.x - 40, 166)
+	var board := Rect2(20, 55, viewport.x - 40, 176)
 	draw_rect(board, Color("0d202b"), true)
 	draw_rect(board, Color("215b6b"), false, 2.0)
-	draw_string(ThemeDB.fallback_font, Vector2(34, 77), "PÁTIO DE RESOLUÇÃO DNS  •  5 RAMAIS", HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color("74ddea"))
+	draw_string(ThemeDB.fallback_font, Vector2(34, 76), "PÁTIO DE RESOLUÇÃO DNS  •  5 RAMAIS", HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color("74ddea"))
+	draw_line(Vector2(32, 86), Vector2(board.end.x - 12, 86), Color("215b6b"))
 	# Linha-tronco vertical e cinco desvios paralelos: nenhum ramal cruza outro.
-	var trunk_x := 112.0
-	var first_row := 90.0
-	var row_gap := 27.0
-	var rail_start := 142.0
+	var trunk_x := 128.0
+	var first_row := 111.0
+	var row_gap := 25.0
+	var rail_start := 159.0
 	var rail_end := viewport.x - 64.0
+	var lever_y := first_row + row_gap * _selected_track
+	draw_rect(Rect2(trunk_x + 10, lever_y - 10, board.end.x - trunk_x - 18, 20), Color("203940"))
 	draw_line(Vector2(trunk_x - 4, first_row - 8), Vector2(trunk_x - 4, first_row + row_gap * 4 + 8), Color("a9c1ce"), 2.5)
 	draw_line(Vector2(trunk_x + 4, first_row - 8), Vector2(trunk_x + 4, first_row + row_gap * 4 + 8), Color("a9c1ce"), 2.5)
 	for sleeper_y in range(int(first_row - 6), int(first_row + row_gap * 4 + 8), 9):
@@ -209,21 +214,21 @@ func _draw() -> void:
 			draw_line(Vector2(sleeper_x, row_y - 6), Vector2(sleeper_x, row_y + 6), Color("536a75"), 1.5)
 		var badge_color := Color("ffd45b") if selected else Color("344a59")
 		draw_circle(Vector2(rail_end + 18, row_y), 10.0, badge_color)
-		draw_string(ThemeDB.fallback_font, Vector2(rail_end + 11, row_y + 4), char(65 + index), HORIZONTAL_ALIGNMENT_CENTER, 15, 10, Color("07131a"))
+		var badge_ink := Color("07131a") if selected else Color("d5f2ff")
+		draw_string(ThemeDB.fallback_font, Vector2(rail_end + 11, row_y + 4), char(65 + index), HORIZONTAL_ALIGNMENT_CENTER, 15, 11, badge_ink)
 		if _stations[index] in _route.slice(0, _step):
 			draw_circle(Vector2(rail_start + 8, row_y), 4.0, Color("7ff0a4"))
-	var train_y := first_row if _train_progress < 0.0 else first_row + row_gap * _train_progress
-	var train_x := trunk_x - 28.0 if _train_progress < 0.0 else trunk_x + 22.0
-	# Locomotiva: caldeira, cabine, chaminé, vagão e quatro rodas.
-	draw_rect(Rect2(train_x - 36, train_y - 17, 30, 20), Color("376b80"))
-	draw_rect(Rect2(train_x - 2, train_y - 22, 34, 25), Color("42e5f2"))
-	draw_circle(Vector2(train_x + 32, train_y - 8), 11.0, Color("42e5f2"))
-	draw_rect(Rect2(train_x + 20, train_y - 31, 7, 12), Color("d6fbff"))
-	draw_rect(Rect2(train_x - 27, train_y - 14, 13, 10), Color("b8f8ff"))
-	for wheel_x in [train_x - 26, train_x - 12, train_x + 8, train_x + 28]:
-		draw_circle(Vector2(wheel_x, train_y + 6), 6.0, Color("111b25"))
-		draw_circle(Vector2(wheel_x, train_y + 6), 2.0, Color("b8f8ff"))
+	# O trem fica na faixa à esquerda da linha-tronco durante toda a animação.
+	var train_y := first_row + row_gap * maxf(_train_progress, 0.0)
+	var train_x := trunk_x - 53.0
+	draw_rect(Rect2(train_x - 30, train_y - 9, 24, 12), Color("376b80"))
+	draw_rect(Rect2(train_x - 3, train_y - 12, 29, 15), Color("42e5f2"))
+	draw_circle(Vector2(train_x + 25, train_y - 3), 6.0, Color("42e5f2"))
+	draw_rect(Rect2(train_x + 16, train_y - 17, 5, 8), Color("d6fbff"))
+	draw_rect(Rect2(train_x - 23, train_y - 7, 10, 7), Color("b8f8ff"))
+	for wheel_x in [train_x - 24, train_x - 12, train_x + 5, train_x + 22]:
+		draw_circle(Vector2(wheel_x, train_y + 5), 4.0, Color("111b25"))
+		draw_circle(Vector2(wheel_x, train_y + 5), 1.5, Color("b8f8ff"))
 	# Alavanca ao lado da linha-tronco aponta para o ramal atualmente selecionado.
-	var lever_y := first_row + row_gap * _selected_track
 	draw_circle(Vector2(trunk_x + 18, lever_y), 8.0, Color("ffd45b"))
 	draw_line(Vector2(trunk_x + 18, lever_y), Vector2(rail_start - 6, lever_y), Color("ffd45b"), 4.0)

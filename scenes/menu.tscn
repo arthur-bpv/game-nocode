@@ -130,10 +130,23 @@ custom_minimum_size = Vector2(200, 58)
 layout_mode = 2
 text = "PERFIL"
 
+[node name="ResetProgressButton" type="Button" parent="Center/Panel/Content/MenuActions"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(240, 58)
+layout_mode = 2
+text = "REINICIAR PROGRESSO"
+
 [node name="QuitButton" type="Button" parent="Center/Panel/Content/MenuActions" unique_id=602865319]
+unique_name_in_owner = true
 custom_minimum_size = Vector2(200, 58)
 layout_mode = 2
 text = "SAIR"
+
+[node name="ProgressFeedback" type="Label" parent="Center/Panel/Content"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+horizontal_alignment = 1
 
 [node name="ConfirmationModal" parent="." unique_id=1155733284 instance=ExtResource("3_confirm")]
 unique_name_in_owner = true
@@ -144,3 +157,4 @@ layout_mode = 1
 [connection signal="pressed" from="Center/Panel/Content/ModeButtons/MultiplayerColumn/MultiplayerButton" to="." method="_on_multiplayer_pressed"]
 [connection signal="pressed" from="Center/Panel/Content/MenuActions/QuitButton" to="." method="_on_quit_pressed"]
 [connection signal="pressed" from="Center/Panel/Content/MenuActions/ProfileButton" to="." method="_on_profile_pressed"]
+[connection signal="pressed" from="Center/Panel/Content/MenuActions/ResetProgressButton" to="." method="_on_reset_progress_pressed"]

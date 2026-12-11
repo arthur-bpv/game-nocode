@@ -58,6 +58,10 @@ func _run() -> void:
 	mission.remaining = 0.0
 	for frame in 3:
 		await process_frame
+	if not mission.is_package_ready():
+		mission.remaining = 0.0
+		for frame in 3:
+			await process_frame
 	assert(mission.is_package_ready())
 	mission.package_drawer.pressed.emit()
 	assert(mission.inspection_tab.visible)
@@ -76,6 +80,10 @@ func _run() -> void:
 	assert(mission.tab_request_label.text == packet and choice.button_pressed)
 	# Inspeciona as três caixas pelo fluxo de reenviar e aprovar.
 	for index in mission.BOX_TOTAL:
+		if not mission.is_package_ready():
+			mission.remaining = 0.0
+			for frame in 3:
+				await process_frame
 		assert(mission.is_package_ready() and mission.queue_index == index)
 		for defect in mission.DEFECT_OPTIONS:
 			mission.defect_toggles[defect.to_lower()].button_pressed = defect in mission.active_defects
@@ -101,5 +109,25 @@ func _run() -> void:
 	await process_frame
 	world.queue_free()
 	await process_frame
+	# O erro de transporte deve alterar somente o protocolo de transporte.
+	var transport_probe = load("res://scenes/missions/inspecao_esteira.tscn").instantiate()
+	root.add_child(transport_probe)
+	await process_frame
+	transport_probe.expected_transport_protocol = "UDP"
+	transport_probe.expected_application_protocol = "DNS"
+	transport_probe.packet_request = "CONSULTA DNS: servidor.local"
+	transport_probe.real_ip = "192.168.0.8"
+	transport_probe.active_defects = [transport_probe.INCORRECT_TRANSPORT_PROTOCOL]
+	transport_probe._apply_packet_faults()
+	assert(transport_probe.shown_transport_protocol == "TCP")
+	assert(transport_probe.shown_application_protocol == "DNS")
+	# Caminho congestionado mantém o pacote fora da esteira até o reenvio;
+	# depois, a inspeção recebe as outras falhas que existirem.
+	transport_probe.round_defects = [[transport_probe.PATH_UNREACHABLE, transport_probe.INCORRECT_TRANSPORT_PROTOCOL]]
+	assert(transport_probe._packet_was_lost())
+	transport_probe._requeue_lost_packet()
+	assert(transport_probe.returning and not transport_probe.pending_return_defects.has(transport_probe.PATH_UNREACHABLE))
+	assert(transport_probe.pending_return_defects.has(transport_probe.INCORRECT_TRANSPORT_PROTOCOL))
+	transport_probe.queue_free()
 	print("Inspection tablet checks passed.")
 	quit()

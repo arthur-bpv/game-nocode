@@ -11,6 +11,13 @@ const ROOM_HINTS := {
 	&"escolher_transporte": "No seletor, pressione [E] e escolha TCP ou UDP para cada envio.",
 	&"reparar_encapsulamento": "No módulo, pressione [E] e encaixe as camadas na ordem do envio.",
 	&"inspecao_pacotes": "No scanner, pressione [E]. Confira os dados antes de aprovar ou reenviar cada pacote.",
+	&"routing_diagnostics": "Use [E] para decidir quando a rede precisa de uma rota estática ou de um protocolo dinâmico.",
+	&"routing_table_lab": "Use [E] para encaminhar o pacote-trem entre os servidores DNS.",
+	&"route_forwarding": "Use [E] para restabelecer a comunicação após uma falha.",
+	&"routing_prefix_dispatch": "Use [E] para despachar os pacotes pela rota mais específica.",
+	&"routing_return_link": "Use [E] para montar as rotas de ida e de volta entre as bases.",
+	&"routing_cost_delivery": "Use [E] e compare os custos dos enlaces antes de enviar o pacote.",
+	&"routing_ttl_loop": "Use [E] para acompanhar o TTL e corrigir o próximo salto que causa o loop.",
 }
 
 @onready var tablet: Control = get_node("../TabletUi")
@@ -44,7 +51,7 @@ func _ready() -> void:
 	add_child(_badge_notice)
 	StudySession.discipline_badge_earned.connect(_on_discipline_badge_earned)
 	var route := get_node_or_null("../../TcpIpRoute")
-	if route != null and StudySession.topic_id == StudySession.DEFAULT_TOPIC_ID:
+	if route != null and StudySession.topic_id in [StudySession.DEFAULT_TOPIC_ID, &"routing"]:
 		_notice = COMPLETION_NOTICE.instantiate()
 		add_child(_notice)
 		for label_name in ["Heading", "CompletedTitle", "NextRoom"]:
@@ -88,7 +95,7 @@ func _refresh_room() -> void:
 	for index in tasks.size():
 		var task := tasks[index]
 		if task.map_slot == _current_room and StudySession.task_state(task.id) in [&"available", &"completed"]:
-			$"../PlayerDialogue".set_room_hint(_current_room, "Sala %02d · %s" % [index + 1, task.title], ROOM_HINTS[task.id])
+			$"../PlayerDialogue".set_room_hint(_current_room, "Sala %02d · %s" % [index + 1, task.title], ROOM_HINTS.get(task.id, "Aproxime-se do terminal e pressione [E]."))
 			return
 	$"../PlayerDialogue".set_room_hint(&"", "", "")
 
@@ -105,7 +112,8 @@ func _show_completion() -> void:
 	var room: Label = _notice.get_node("%NextRoom")
 	if next != null:
 		var number := StudySession.current_topic().tasks.find(next) + 1
-		room.text = "Sala %02d liberada · %s" % [number, next.title]
+		var next_text := "Sala %02d liberada · %s" if StudySession.current_topic().sequential else "Sugestão: sala %02d · %s"
+		room.text = next_text % [number, next.title]
 	room.visible = next != null
 	_pending_completion = null
 	_notice.show()

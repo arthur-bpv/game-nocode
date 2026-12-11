@@ -3,6 +3,7 @@ extends Control
 signal back_requested
 
 const PROFILE_THEME := preload("res://assets/ui/netbot_theme.tres")
+const CUSTOMIZER := preload("res://scripts/ui/player_customizer.gd")
 const PANEL := Color("0d2230")
 const OUTLINE := Color("24515d")
 const CYAN := Color("59e6ee")
@@ -12,6 +13,11 @@ const WHITE := Color("e7f7fa")
 
 var _padding: MarginContainer
 var _back: Button
+var _title: Label
+var _pages: VBoxContainer
+var _content: VBoxContainer
+var _customize: Button
+var _customizer: Control
 var _scroll: ScrollContainer
 var _earned: VBoxContainer
 var _locked: VBoxContainer
@@ -44,23 +50,36 @@ func _ready() -> void:
 	_back.name = "Back"
 	_back.text = "Voltar"
 	_back.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-	_back.pressed.connect(back_requested.emit)
+	_back.pressed.connect(go_back)
 	header.add_child(_back)
-	var title := _label("Perfil", 27, CYAN, true)
-	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	title.autowrap_mode = TextServer.AUTOWRAP_OFF
-	title.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	header.add_child(title)
+	_title = _label("Perfil", 27, CYAN, true)
+	_title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_title.autowrap_mode = TextServer.AUTOWRAP_WORD
+	_title.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	header.add_child(_title)
 
 	_scroll = ScrollContainer.new()
 	_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	_scroll.follow_focus = true
 	_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	screen.add_child(_scroll)
+	_pages = VBoxContainer.new()
+	_pages.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_scroll.add_child(_pages)
 	var content := VBoxContainer.new()
+	_content = content
 	content.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	content.add_theme_constant_override("separation", 16)
-	_scroll.add_child(content)
+	_pages.add_child(content)
+	_customize = Button.new()
+	_customize.name = "CustomizeCharacter"
+	_customize.text = "Customizar o personagem"
+	_customize.custom_minimum_size.y = 54
+	_customize.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	_customize.add_theme_font_override("font", ThemeDB.fallback_font)
+	_customize.add_theme_font_size_override("font_size", 20)
+	_customize.pressed.connect(_open_customizer)
+	content.add_child(_customize)
 	content.add_child(_label("Conquistas", 32, WHITE))
 	_earned = _add_section(content, "Badges conquistadas", "EarnedBadges", GOLD)
 	_earned_empty = _label("Nenhuma badge de disciplina conquistada.", 22, MUTED)
@@ -85,8 +104,33 @@ func _ready() -> void:
 
 func open() -> void:
 	show()
+	_show_profile()
 	_refresh()
 	_back.grab_focus()
+
+func go_back() -> void:
+	if _customizer != null and _customizer.visible:
+		_show_profile()
+		_customize.grab_focus()
+		return
+	back_requested.emit()
+
+func _show_profile() -> void:
+	if _customizer != null:
+		_customizer.hide()
+	_title.text = "Perfil"
+	_content.show()
+	_scroll.scroll_vertical = 0
+
+func _open_customizer() -> void:
+	if _customizer == null:
+		_customizer = CUSTOMIZER.new()
+		_customizer.name = "PlayerCustomizer"
+		_pages.add_child(_customizer)
+	_content.hide()
+	_title.text = "Customizar o personagem"
+	_customizer.open()
+	_scroll.scroll_vertical = 0
 
 func _update_padding() -> void:
 	var margin := maxi(20, roundi((size.x - 960.0) * 0.5))

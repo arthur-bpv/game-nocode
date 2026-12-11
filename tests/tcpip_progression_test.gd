@@ -45,7 +45,9 @@ func _run() -> void:
 	assert(session.task_state(ORDER[3]) == &"completed")
 	assert(session.task_state(ORDER[4]) == &"available")
 	assert(session.select(&"redes", &"routing"))
-	for task in session.current_topic().tasks:
-		assert(session.task_state(task.id) == &"available")
+	var routing_tasks: Array = session.current_topic().tasks
+	assert(session.task_state(routing_tasks[0].id) == &"available")
+	for task in routing_tasks.slice(1):
+		assert(session.task_state(task.id) == &"locked")
 	print("TCP/IP progression checks passed.")
 	quit()

@@ -26,6 +26,8 @@ var _replay_button: Button
 @onready var progress_label: Label = %ProgressLabel
 @onready var progress_count: Label = %ProgressCount
 @onready var mission_progress: ProgressBar = %MissionProgress
+@onready var _mission_host: Control = $ScreenCenter/Screen/Content/MissionHost
+@onready var _default_mission_size: Vector2 = _mission_host.custom_minimum_size
 @onready var map_rect: StationMinimap = %StationMinimap
 
 func _ready() -> void:
@@ -244,14 +246,14 @@ func open_mission(mission: Control) -> void:
 	open_ui()
 	_active_mission = mission
 	_replay_button.visible = (
-		StudySession.topic_id == StudySession.DEFAULT_TOPIC_ID
+		StudySession.topic_id in [StudySession.DEFAULT_TOPIC_ID, &"routing"]
 		and task_id != &"" and StudySession.task_state(task_id) == &"completed"
 	)
 	$ScreenCenter/Screen/Content/Body.hide()
-	var host := $ScreenCenter/Screen/Content/MissionHost
-	host.show()
-	if mission.get_parent() != host:
-		mission.reparent(host)
+	_mission_host.custom_minimum_size = _default_mission_size.max(mission.custom_minimum_size)
+	_mission_host.show()
+	if mission.get_parent() != _mission_host:
+		mission.reparent(_mission_host)
 	mission.position = Vector2.ZERO
 	mission.show()
 	# O tablet oferece o botão de fechar; evita dois X para a mesma tela.
@@ -278,5 +280,6 @@ func _leave_mission() -> void:
 		_active_mission.hide()
 	_active_mission = null
 	_replay_button.hide()
-	$ScreenCenter/Screen/Content/MissionHost.hide()
+	_mission_host.hide()
+	_mission_host.custom_minimum_size = _default_mission_size
 	$ScreenCenter/Screen/Content/Body.show()

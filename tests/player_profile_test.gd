@@ -20,6 +20,8 @@ func _run() -> void:
 	var first: Button = locked.get_child(0)
 	assert(root.gui_get_focus_owner() == profile.find_child("Back", true, false))
 	_press_key(KEY_TAB)
+	assert(root.gui_get_focus_owner() == profile.find_child("CustomizeCharacter", true, false))
+	_press_key(KEY_TAB)
 	assert(root.gui_get_focus_owner() == first)
 	_press_key(KEY_ENTER)
 	var detail := profile.find_child("BadgeRequirement", true, false) as Label

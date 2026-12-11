@@ -2,7 +2,7 @@ extends Node2D
 
 signal open_requested(mission: Control)
 
-const INSPECTION_STATION_TEXTURE := preload("res://assets/sprites/Analisar_Pacotes.png")
+const INSPECTION_STATION_TEXTURE := preload("res://assets/sprites/inspection_conveyor_pixellab.png")
 # Encostada na parede superior do setor, deixando a área livre para o jogador.
 # Parte superior embutida na parede: ficam expostos somente a saída e os roletes.
 const INSPECTION_STATION_POSITION := Vector2(-41, -426)
@@ -119,8 +119,8 @@ func _build_inspection_station() -> void:
 	sprite.name = "EsteiraParede"
 	sprite.texture = INSPECTION_STATION_TEXTURE
 	sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	# A arte original usa resolução maior que a do equipamento no mapa.
-	sprite.scale = Vector2(0.0625, 0.0625)
+	# Mantém a área visível da esteira alinhada à colisão e à parede.
+	sprite.scale = Vector2.ONE * 1.625
 	sprite.position = INSPECTION_STATION_POSITION
 	add_child(sprite)
 	_equipment_sprite = sprite

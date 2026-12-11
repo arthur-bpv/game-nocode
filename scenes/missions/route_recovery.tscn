@@ -3,4 +3,5 @@
 [ext_resource type="Script" path="res://scenes/missions/route_recovery.gd" id="1"]
 
 [node name="RouteRecovery" type="Control"]
+custom_minimum_size = Vector2(900, 500)
 script = ExtResource("1")

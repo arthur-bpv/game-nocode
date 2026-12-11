@@ -61,6 +61,7 @@ theme_override_constants/separation = 18
 alignment = 1
 
 [node name="CancelButton" type="Button" parent="Center/Panel/Content/Buttons" unique_id=1980610637]
+unique_name_in_owner = true
 custom_minimum_size = Vector2(220, 0)
 layout_mode = 2
 text = "CANCELAR"
