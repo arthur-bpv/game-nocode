@@ -110,15 +110,17 @@ func readConfig() (config, error) {
 		client: env("OAUTH_CLIENT_ID"), secret: env("OAUTH_CLIENT_SECRET"),
 		tokenAuth: env("OAUTH_TOKEN_AUTH"),
 	}
-	for _, endpoint := range []string{c.base, c.issuer, c.authorize, c.token, c.identity} {
+	public, err := url.Parse(c.base)
+	if err != nil || (public.Scheme != "http" && public.Scheme != "https") ||
+		public.Hostname() == "" || public.User != nil || public.Path != "" ||
+		public.Fragment != "" || public.RawQuery != "" || public.ForceQuery {
+		return c, errors.New("PUBLIC_URL must be an HTTP or HTTPS origin")
+	}
+	for _, endpoint := range []string{c.issuer, c.authorize, c.token, c.identity} {
 		parsed, err := url.Parse(endpoint)
 		if err != nil || parsed.Scheme != "https" || parsed.Host == "" || parsed.User != nil || parsed.Fragment != "" {
-			return c, errors.New("OAuth and public endpoints must use HTTPS")
+			return c, errors.New("OAuth endpoints must use HTTPS")
 		}
-	}
-	public, _ := url.Parse(c.base)
-	if public.Path != "" || public.RawQuery != "" {
-		return c, errors.New("PUBLIC_URL must be an HTTPS origin")
 	}
 	c.key, _ = base64.StdEncoding.DecodeString(env("IDENTITY_KEY"))
 	if len(c.key) != 32 || c.field == "" || c.client == "" || c.secret == "" {

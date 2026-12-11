@@ -5,10 +5,9 @@ services:
     environment:
       PUBLIC_URL: ${PUBLIC_URL:?set PUBLIC_URL}
     ports:
-      - "${LAN_BIND_IP:?set LAN_BIND_IP}:443:443/tcp"
+      - "${LAN_BIND_IP:?set LAN_BIND_IP}:80:80/tcp"
     volumes:
       - ./Caddyfile:/etc/caddy/Caddyfile:ro
-      - "${TLS_DIRECTORY:?set TLS_DIRECTORY}:/etc/netbot/tls:ro"
     networks: [lan]
     depends_on: [netbot]
   netbot:

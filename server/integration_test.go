@@ -65,8 +65,8 @@ func TestOAuthAndCooperativeMatch(t *testing.T) {
 	must(t, err)
 	must(t, json.Unmarshal(data, &s.layout))
 	api := httptest.NewUnstartedServer(s.routes())
-	s.cfg.base = "https://" + api.Listener.Addr().String()
-	api.StartTLS()
+	s.cfg.base = "http://" + api.Listener.Addr().String()
+	api.Start()
 	defer api.Close()
 	client := api.Client()
 	client.Timeout = 3 * time.Second
@@ -150,8 +150,8 @@ func TestOAuthAndCooperativeMatch(t *testing.T) {
 	c, _ := login("third")
 	call("PUT", "/v1/profile", c, `{"nickname":"Visitante"}`, 200)
 
-	wsURL := "wss" + strings.TrimPrefix(api.URL, "https") + "/v1/ws"
-	dialer := websocket.Dialer{TLSClientConfig: client.Transport.(*http.Transport).TLSClientConfig, HandshakeTimeout: 3 * time.Second}
+	wsURL := "ws" + strings.TrimPrefix(api.URL, "http") + "/v1/ws"
+	dialer := websocket.Dialer{HandshakeTimeout: 3 * time.Second}
 	send := func(conn *websocket.Conn, kind, id string, data any) {
 		t.Helper()
 		must(t, conn.WriteJSON(packet{protocol, kind, id, data}))

@@ -115,16 +115,15 @@ func _error(code: String) -> String:
 
 func _login_form(status := "") -> void:
 	_change("login", status)
-	var address := _field("https://servidor.do.laboratorio", 255, _net.origin)
+	var address := _field("IP ou endereço do servidor", 255, _net.origin)
 	_button("ENTRAR COM SUAP IFRN", func(): _login(address.text))
 	_button("VOLTAR", go_back)
 	address.grab_focus()
 
 func _login(value: String) -> void:
-	var pattern := RegEx.create_from_string("^https://([a-zA-Z0-9.-]+|\\[[a-fA-F0-9:]+\\])(:[0-9]{1,5})?/?$")
-	value = value.strip_edges().trim_suffix("/")
-	if pattern.search(value) == null:
-		_status.text = "Informe o endereço HTTPS do laboratório."
+	value = _net.normalize_origin(value)
+	if value.is_empty():
+		_status.text = "Informe um IP ou endereço válido do laboratório."
 		return
 	_generation += 1
 	var generation := _generation

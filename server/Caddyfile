@@ -1,7 +1,7 @@
 {
-	auto_https disable_redirects
+	auto_https off
 	servers {
-		protocols h1 h2
+		protocols h1
 	}
 	log {
 		exclude http.log.error http.log.access
@@ -9,7 +9,6 @@
 }
 
 {$PUBLIC_URL} {
-	tls /etc/netbot/tls/fullchain.pem /etc/netbot/tls/privkey.pem
 	@metrics path /metrics
 	respond @metrics 404
 	reverse_proxy netbot:8080 {

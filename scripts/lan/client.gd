@@ -14,6 +14,19 @@ var _last_probe := 0
 var _probe_id := ""
 var _measure := OS.get_environment("NETBOT_LAN_MEASURE") == "1"
 
+static func normalize_origin(value: String) -> String:
+	var address := value.strip_edges().trim_suffix("/")
+	if not address.contains("://"):
+		address = "http://" + address
+	var pattern := RegEx.create_from_string("^https?://([a-zA-Z0-9.-]+|\\[[a-fA-F0-9:]+\\])(?::([0-9]{1,5}))?$")
+	var matched := pattern.search(address)
+	if matched == null:
+		return ""
+	var port := matched.get_string(2)
+	if not port.is_empty() and (port.to_int() < 1 or port.to_int() > 65535):
+		return ""
+	return address
+
 func request(path: String, method: int, credential := "", data := {}) -> Dictionary:
 	var http := HTTPRequest.new()
 	http.timeout = 6.0
@@ -42,7 +55,7 @@ func open_socket(ticket: String) -> Error:
 	_socket.handshake_headers = PackedStringArray(["Authorization: Bearer " + ticket])
 	_socket.inbound_buffer_size = 32768
 	_socket.outbound_buffer_size = 16384
-	return _socket.connect_to_url("wss" + origin.substr(5) + "/v1/ws")
+	return _socket.connect_to_url("ws" + origin.substr(4) + "/v1/ws")
 
 func close_socket() -> void:
 	if _socket != null:

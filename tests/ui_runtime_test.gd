@@ -30,8 +30,11 @@ func _run() -> void:
 	assert(address != null, "O login LAN deve oferecer o endereço do servidor.")
 	var suap_button := login_form.get_child(1) as Button
 	assert(suap_button != null and "SUAP" in suap_button.text, "O login LAN deve oferecer entrada com SUAP.")
-	lan._login("http://servidor.inseguro")
-	assert(lan._phase == "login" and "HTTPS" in lan._status.text, "O servidor LAN exige HTTPS.")
+	assert(lan._net.normalize_origin(" 10.38.0.90/ ") == "http://10.38.0.90")
+	assert(lan._net.normalize_origin("http://servidor:8080") == "http://servidor:8080")
+	assert(lan._net.normalize_origin("https://servidor") == "https://servidor")
+	lan._login("ftp://servidor")
+	assert(lan._phase == "login" and "endereço" in lan._status.text, "O endereço inválido deve manter a tela de login.")
 	lan.go_back()
 	assert(menu._lan == null and multiplayer.is_visible_in_tree(), "Voltar deve reabrir o menu.")
 	assert(multiplayer.has_focus(), "Voltar da LAN deve devolver o foco ao botão Multiplayer.")
