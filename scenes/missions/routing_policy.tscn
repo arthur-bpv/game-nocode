@@ -1,6 +1,8 @@
-[gd_scene load_steps=2 format=3]
+[gd_scene format=3 uid="uid://ddvcrl4yiahb6"]
 
-[ext_resource type="Script" path="res://scenes/missions/routing_policy.gd" id="1"]
+[ext_resource type="Script" uid="uid://qp7fyjjwpiw" path="res://scenes/missions/routing_policy.gd" id="1"]
 
-[node name="RoutingPolicy" type="Control"]
+[node name="RoutingPolicy" type="Control" unique_id=1348639948]
+layout_mode = 3
+anchors_preset = 0
 script = ExtResource("1")

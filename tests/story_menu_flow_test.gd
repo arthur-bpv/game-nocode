@@ -60,7 +60,18 @@ func _run() -> void:
 	_cancel()
 	assert(current_scene.get_node("%ProfileButton").has_focus())
 
-	print("Story menu flow passed: levels, transitions, resume, badge notice and profile.")
+	var reset := _button("ResetProgressButton")
+	reset.pressed.emit()
+	assert(_button("CancelButton").has_focus())
+	_cancel()
+	assert(reset.has_focus() and session.badge_earned(discipline.id))
+	reset.pressed.emit()
+	_button("ConfirmButton").pressed.emit()
+	assert(current_scene.get_node("%ProgressFeedback").text == "Progresso reiniciado.")
+	assert(not session.badge_earned(discipline.id))
+	assert(session.task_state(&"rack_osi") == &"available")
+
+	print("Story menu flow passed: levels, transitions, resume, badge notice, profile and reset.")
 	quit()
 
 func _button(node_name: String) -> Button:

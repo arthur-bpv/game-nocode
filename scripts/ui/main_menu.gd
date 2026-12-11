@@ -7,6 +7,8 @@ const LAN_SCREEN := preload("res://scripts/lan/screen.gd")
 var _story: Control
 var _profile: Control
 var _lan: VBoxContainer
+var _confirmed_action: Callable
+var _confirmation_origin: Button
 
 @onready var _content: VBoxContainer = $Center/Panel/Content
 @onready var _modes: HBoxContainer = $Center/Panel/Content/ModeButtons
@@ -16,7 +18,8 @@ var _lan: VBoxContainer
 func _ready() -> void:
 	BackgroundMusic.play_menu()
 	singleplayer_button.grab_focus()
-	confirmation.confirmed.connect(_quit_game)
+	confirmation.confirmed.connect(_on_confirmation_accepted)
+	confirmation.cancelled.connect(_restore_confirmation_focus)
 	if PlayerData.story_topic != &"":
 		var discipline := PlayerData.story_discipline
 		var topic := PlayerData.story_topic
@@ -65,6 +68,7 @@ func _return_from_profile() -> void:
 func _on_multiplayer_pressed() -> void:
 	_modes.hide()
 	$Center/Panel/Content/MenuActions.hide()
+	%ProgressFeedback.hide()
 	$Center/Panel/Content/Subtitle.text = "MULTIPLAYER LAN"
 	_lan = LAN_SCREEN.new()
 	_content.add_child(_lan)
@@ -75,6 +79,7 @@ func _return_from_lan() -> void:
 	_lan.queue_free()
 	_lan = null
 	_show_modes()
+	%MultiplayerButton.grab_focus()
 
 func _show_modes() -> void:
 	$Center.show()
@@ -84,7 +89,34 @@ func _show_modes() -> void:
 	singleplayer_button.grab_focus()
 
 func _on_quit_pressed() -> void:
+	_confirmed_action = _quit_game
+	_confirmation_origin = %QuitButton
 	confirmation.ask("SAIR DO JOGO", "Deseja fechar o NETBOT?", "SAIR")
+
+func _on_reset_progress_pressed() -> void:
+	%ProgressFeedback.hide()
+	_confirmed_action = _reset_progress
+	_confirmation_origin = %ResetProgressButton
+	confirmation.ask("REINICIAR PROGRESSO",
+		"Isso apaga as atividades concluídas e os distintivos do modo história. Deseja continuar?",
+		"APAGAR PROGRESSO", true)
+
+func _on_confirmation_accepted() -> void:
+	var action := _confirmed_action
+	_restore_confirmation_focus()
+	if action.is_valid():
+		action.call()
+
+func _restore_confirmation_focus() -> void:
+	_confirmed_action = Callable()
+	if _confirmation_origin != null:
+		_confirmation_origin.grab_focus()
+		_confirmation_origin = null
+
+func _reset_progress() -> void:
+	var error := StudySession.reset_progress()
+	%ProgressFeedback.text = "Progresso reiniciado." if error == OK else "Não foi possível reiniciar o progresso. Tente novamente."
+	%ProgressFeedback.show()
 
 func _quit_game() -> void:
 	get_tree().quit()
@@ -97,7 +129,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif _story != null and _story.visible:
 		_story.go_back()
 	elif _profile != null and _profile.visible:
-		_return_from_profile()
+		_profile.go_back()
 	elif _lan != null:
 		_lan.go_back()
 	else:

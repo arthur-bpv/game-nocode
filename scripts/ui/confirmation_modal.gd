@@ -11,12 +11,13 @@ signal cancelled
 func _ready() -> void:
 	hide()
 
-func ask(title: String, message: String, confirm_text := "CONFIRMAR") -> void:
+func ask(title: String, message: String, confirm_text := "CONFIRMAR", focus_cancel := false) -> void:
 	title_label.text = title
 	message_label.text = message
 	confirm_button.text = confirm_text
 	show()
-	confirm_button.grab_focus()
+	var initial_focus: Button = %CancelButton if focus_cancel else confirm_button
+	initial_focus.grab_focus()
 
 func cancel() -> void:
 	if not visible:

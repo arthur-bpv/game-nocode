@@ -121,6 +121,18 @@ func reset_singleplayer() -> void:
 		challenge_session.start_new_session()
 	progress_changed.emit()
 
+func reset_progress() -> Error:
+	var empty_progress := TaskProgress.new()
+	var empty_completions := ConfigFile.new()
+	empty_completions.set_value(STORY_SECTION, "tasks", empty_progress.snapshot())
+	var error := _write_progress(empty_completions)
+	if error != OK:
+		return error
+	progress = empty_progress
+	_completions = empty_completions
+	reset_singleplayer()
+	return OK
+
 func _commit_progress() -> void:
 	var earned: Array[StringName] = []
 	for discipline in catalog.disciplines:
@@ -143,9 +155,13 @@ func _record_achievements(discipline: StudyDiscipline) -> bool:
 
 func _save_progress() -> void:
 	_completions.set_value(STORY_SECTION, "tasks", progress.snapshot())
-	var temporary_path := _save_path + ".tmp"
-	var error := _completions.save(temporary_path)
-	if error == OK:
-		error = DirAccess.rename_absolute(temporary_path, _save_path)
+	var error := _write_progress(_completions)
 	if error != OK:
 		push_warning("Não foi possível salvar o progresso: %s" % error_string(error))
+
+func _write_progress(config: ConfigFile) -> Error:
+	var temporary_path := _save_path + ".tmp"
+	var error := config.save(temporary_path)
+	if error == OK:
+		error = DirAccess.rename_absolute(temporary_path, _save_path)
+	return error

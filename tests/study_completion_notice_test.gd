@@ -48,9 +48,13 @@ func _run() -> void:
 	world = (load("res://scenes/world/world_routing.tscn") as PackedScene).instantiate()
 	root.add_child(world)
 	await process_frame
+	notice = world.get_node("CanvasLayer/UiController/StudyCompletionNotice") as Control
 	assert(session.complete(session.current_topic().tasks[0].id))
 	await process_frame
-	assert(not paused and world.get_node_or_null("CanvasLayer/UiController/StudyCompletionNotice") == null)
+	assert(not paused and notice.visible)
+	assert(String(notice.get_node("%NextRoom").text).begins_with("Sala 02 liberada"))
+	assert(session.task_state(session.current_topic().tasks[1].id) == &"available")
+	assert(session.task_state(session.current_topic().tasks.back().id) == &"locked")
 	world.queue_free()
 	await process_frame
 	print("Study completion notice checks passed.")

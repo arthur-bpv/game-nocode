@@ -1,14 +1,20 @@
 [gd_resource type="Resource" script_class="StudyCatalog" format=3 uid="uid://dwnevjp8si6hb"]
 
 [ext_resource type="Script" uid="uid://ddl23hg1heea7" path="res://scripts/study/study_catalog.gd" id="1"]
-[ext_resource type="Script" uid="uid://dgxwfeyu6o1mt" path="res://scripts/study/discipline_definition.gd" id="2"]
-[ext_resource type="Script" uid="uid://blnin0c1qg8wi" path="res://scripts/study/topic_definition.gd" id="3"]
-[ext_resource type="Script" uid="uid://1lydqiktj48s" path="res://scripts/study/task_definition.gd" id="4"]
+[ext_resource type="Script" uid="uid://couea62ppk3fh" path="res://scripts/study/discipline_definition.gd" id="2"]
+[ext_resource type="Script" uid="uid://cqat6vhw1a2gl" path="res://scripts/study/topic_definition.gd" id="3"]
+[ext_resource type="Script" uid="uid://byoxk0i24t6bk" path="res://scripts/study/task_definition.gd" id="4"]
+[ext_resource type="Texture2D" uid="uid://dnxb7e7wd0m81" path="res://assets/ui/story/networks.png" id="networks"]
+[ext_resource type="Texture2D" uid="uid://1tlfplwnkirh" path="res://assets/ui/story/networks_badge.png" id="networks_badge"]
+[ext_resource type="Texture2D" uid="uid://drkda2pdfeouc" path="res://assets/ui/story/protocols.png" id="protocols"]
+[ext_resource type="Texture2D" uid="uid://bxcd0t6qai580" path="res://assets/ui/story/routing.png" id="routing"]
 
-[ext_resource type="Texture2D" path="res://assets/ui/story/networks.png" id="networks"]
-[ext_resource type="Texture2D" path="res://assets/ui/story/protocols.png" id="protocols"]
-[ext_resource type="Texture2D" path="res://assets/ui/story/routing.png" id="routing"]
-[ext_resource type="Texture2D" path="res://assets/ui/story/networks_badge.png" id="networks_badge"]
+[sub_resource type="Resource" id="task_rack_osi"]
+script = ExtResource("4")
+id = &"rack_osi"
+title = "Montagem do Rack OSI"
+mission_scene = "res://scenes/missions/rack_osi.tscn"
+map_slot = &"sala_inferior_central_principal"
 
 [sub_resource type="Resource" id="task_sinais_osi"]
 script = ExtResource("4")
@@ -27,13 +33,6 @@ presentation = 1
 terminal_offset = Vector2(0, 0)
 show_task_beacon = true
 
-[sub_resource type="Resource" id="task_rack_osi"]
-script = ExtResource("4")
-id = &"rack_osi"
-title = "Montagem do Rack OSI"
-mission_scene = "res://scenes/missions/rack_osi.tscn"
-map_slot = &"sala_inferior_central_principal"
-
 [sub_resource type="Resource" id="task_encapsulamento_esteira"]
 script = ExtResource("4")
 id = &"encapsulamento_esteira"
@@ -43,14 +42,6 @@ map_slot = &"sala_central_principal"
 presentation = 1
 terminal_offset = Vector2(0, 0)
 show_task_beacon = true
-
-[sub_resource type="Resource" id="Resource_uf8ad"]
-script = ExtResource("4")
-id = &"inspecao_pacotes"
-title = "Inspeção de Pacotes"
-mission_scene = "res://scenes/missions/inspecao_esteira.tscn"
-map_slot = &"sala_inferior_centro_direita_principal"
-presentation = 1
 
 [sub_resource type="Resource" id="task_escolher_transporte"]
 script = ExtResource("4")
@@ -72,6 +63,14 @@ presentation = 1
 terminal_offset = Vector2(0, 0)
 show_task_beacon = true
 
+[sub_resource type="Resource" id="Resource_uf8ad"]
+script = ExtResource("4")
+id = &"inspecao_pacotes"
+title = "Inspeção de Pacotes"
+mission_scene = "res://scenes/missions/inspecao_esteira.tscn"
+map_slot = &"sala_inferior_centro_direita_principal"
+presentation = 1
+
 [sub_resource type="Resource" id="tcp_osi"]
 script = ExtResource("3")
 id = &"tcp_ip_modelo_osi"
@@ -79,7 +78,6 @@ title = "Protocolos e Endereçamento"
 icon = ExtResource("protocols")
 description = "Explore as camadas OSI e TCP/IP, acompanhe um envio e inspecione os pacotes da rede."
 map_scene = "res://scenes/world/world.tscn"
-sequential = true
 tasks = Array[ExtResource("4")]([SubResource("task_rack_osi"), SubResource("task_sinais_osi"), SubResource("task"), SubResource("task_encapsulamento_esteira"), SubResource("task_escolher_transporte"), SubResource("task_reparar_encapsulamento"), SubResource("Resource_uf8ad")])
 
 [sub_resource type="Resource" id="task_routing_diagnostics"]
@@ -89,6 +87,25 @@ title = "Console de Rotas Estáticas e Dinâmicas"
 mission_scene = "res://scenes/missions/routing_policy.tscn"
 map_slot = &"sala_superior_esquerda_principal"
 presentation = 1
+terminal_offset = Vector2(0, 32)
+
+[sub_resource type="Resource" id="task_routing_prefix_dispatch"]
+script = ExtResource("4")
+id = &"routing_prefix_dispatch"
+title = "Central de Despacho por Prefixo"
+mission_scene = "res://scenes/missions/routing_prefix_dispatch.tscn"
+map_slot = &"sala_inferior_esquerda_principal"
+presentation = 1
+terminal_offset = Vector2(312, 56)
+
+[sub_resource type="Resource" id="task_routing_return_link"]
+script = ExtResource("4")
+id = &"routing_return_link"
+title = "Ponte de Ida e Volta"
+mission_scene = "res://scenes/missions/routing_return_link.tscn"
+map_slot = &"sala_central_principal"
+presentation = 1
+terminal_offset = Vector2(0, 16)
 
 [sub_resource type="Resource" id="task_routing_table_lab"]
 script = ExtResource("4")
@@ -97,6 +114,16 @@ title = "Trilhos DNS"
 mission_scene = "res://scenes/missions/dns_rails.tscn"
 map_slot = &"sala_superior_direita_principal"
 presentation = 1
+terminal_offset = Vector2(0, 32)
+
+[sub_resource type="Resource" id="task_routing_cost_delivery"]
+script = ExtResource("4")
+id = &"routing_cost_delivery"
+title = "Correio de Menor Custo"
+mission_scene = "res://scenes/missions/routing_cost_delivery.tscn"
+map_slot = &"sala_inferior_direita_principal"
+presentation = 1
+terminal_offset = Vector2(0, 28)
 
 [sub_resource type="Resource" id="task_route_forwarding"]
 script = ExtResource("4")
@@ -105,16 +132,25 @@ title = "Convergência de Rotas"
 mission_scene = "res://scenes/missions/route_recovery.tscn"
 map_slot = &"sala_inferior_central_principal"
 presentation = 1
+terminal_offset = Vector2(470, 607)
+
+[sub_resource type="Resource" id="task_routing_ttl_loop"]
+script = ExtResource("4")
+id = &"routing_ttl_loop"
+title = "Caça ao Loop"
+mission_scene = "res://scenes/missions/routing_ttl_loop.tscn"
+map_slot = &"sala_inferior_centro_direita_principal"
+presentation = 1
+terminal_offset = Vector2(-41, -266)
 
 [sub_resource type="Resource" id="routing"]
 script = ExtResource("3")
 id = &"routing"
 title = "Roteamento Estático e Dinâmico"
 icon = ExtResource("routing")
-description = "Configure rotas, encaminhe solicitações DNS e restabeleça conexões após uma falha."
+description = "Despache pacotes, configure rotas estáticas, compare caminhos e repare falhas de roteamento."
 map_scene = "res://scenes/world/world_routing.tscn"
-sequential = false
-tasks = Array[ExtResource("4")]([SubResource("task_routing_diagnostics"), SubResource("task_routing_table_lab"), SubResource("task_route_forwarding")])
+tasks = Array[ExtResource("4")]([SubResource("task_routing_diagnostics"), SubResource("task_routing_prefix_dispatch"), SubResource("task_routing_return_link"), SubResource("task_routing_table_lab"), SubResource("task_routing_cost_delivery"), SubResource("task_route_forwarding"), SubResource("task_routing_ttl_loop")])
 
 [sub_resource type="Resource" id="redes"]
 script = ExtResource("2")

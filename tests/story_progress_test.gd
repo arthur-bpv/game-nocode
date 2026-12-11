@@ -66,6 +66,18 @@ func _run() -> void:
 	empty.topics.append(upcoming)
 	assert(session.discipline_summary(empty) == {"completed": 0, "total": 0, "earned": false})
 
+	assert(session.reset_progress() == OK)
+	assert(session.topic_id == protocols.id)
+	assert(session.task_state(protocols.tasks[0].id) == &"available")
+	assert(session.task_state(protocols.tasks[1].id) == &"locked")
+	assert(not session.badge_earned(discipline.id))
+	assert(not session.topic_completed(discipline.id, routing.id))
+	reloaded = _load_session(path)
+	assert(reloaded.discipline_summary(discipline) == {"completed": 0, "total": 2, "earned": false})
+	assert(reloaded.topic_summary(discipline, protocols).state == &"not_started")
+	assert(not reloaded.topic_completed(discipline.id, routing.id))
+	reloaded.queue_free()
+
 	session.queue_free()
 	await process_frame
 	assert(DirAccess.remove_absolute(path) == OK)

@@ -7,6 +7,8 @@ signal mentor_context(message: String)
 const INITIAL_WAIT := 60.0
 const RETURN_SECONDS_PER_REPORTED_DEFECT := 15.0
 const BOX_TOTAL := 3
+const PATH_UNREACHABLE := "Caminho inacessível/congestionado"
+const INCORRECT_TRANSPORT_PROTOCOL := "Protocolo de transporte incorreto"
 # Listas internas da esteira; usadas apenas pela lógica da atividade.
 const TCP := [
 	"GET /pagina.html HTTP/1.1",
@@ -39,13 +41,14 @@ const DNS := [
 const DEFECTS := [
 	["Dados corrompidos/incompletos", "Endereço IP inválido ou incorreto"],
 	[],
-	["Protocolo de aplicação incorreto", "Caminho inacessível/congestionado"]
+	["Protocolo de aplicação incorreto", INCORRECT_TRANSPORT_PROTOCOL, PATH_UNREACHABLE]
 ]
 const DEFECT_OPTIONS := [
 	"Dados corrompidos/incompletos",
 	"Endereço IP inválido ou incorreto",
 	"Protocolo de aplicação incorreto",
-	"Caminho inacessível/congestionado"
+	INCORRECT_TRANSPORT_PROTOCOL,
+	PATH_UNREACHABLE
 ]
 
 var queue_index := 0
@@ -239,7 +242,7 @@ func _apply_packet_faults() -> void:
 		shown_ip = "192.168.0." + str(invalid_octet)
 	if active_defects.has("Protocolo de aplicação incorreto"):
 		shown_application_protocol = "DNS" if expected_application_protocol == "HTTP" else "HTTP"
-	if active_defects.has("Caminho inacessível/congestionado"):
+	if active_defects.has(INCORRECT_TRANSPORT_PROTOCOL):
 		shown_transport_protocol = "UDP" if expected_transport_protocol == "TCP" else "TCP"
 
 func _damage_request_text(original: String, rng: RandomNumberGenerator) -> String:
@@ -269,8 +272,11 @@ func _process(delta: float) -> void:
 	if phase == "waiting":
 		remaining = maxf(0.0, remaining - delta)
 		if remaining <= 0.0:
-			phase = "arriving"
-			mentor_message.emit("O alçapão abriu: um pacote está saindo da parede.", 3.0)
+			if _packet_was_lost():
+				_requeue_lost_packet()
+			else:
+				phase = "arriving"
+				mentor_message.emit("O alçapão abriu: um pacote está saindo da parede.", 3.0)
 	elif phase == "arriving":
 		phase = "inspection"
 		package_visible = true
@@ -308,6 +314,17 @@ func _open_inspection() -> void:
 	submit_button.disabled = false
 	approve_button.disabled = false
 	mentor_context.emit("Pacote pronto para inspeção. Use o menu de seleção.")
+
+func _packet_was_lost() -> bool:
+	return not returning and round_defects[queue_index].has(PATH_UNREACHABLE)
+
+func _requeue_lost_packet() -> void:
+	# O pacote não fica disponível para clique quando o caminho falha. A esteira
+	# o reenfileira automaticamente e, no retorno, apresenta as demais falhas.
+	pending_return_defects = round_defects[queue_index].duplicate()
+	pending_return_defects.erase(PATH_UNREACHABLE)
+	mentor_message.emit("O pacote não chegou: caminho inacessível ou congestionado.", 3.0)
+	_start_wait(RETURN_SECONDS_PER_REPORTED_DEFECT, true)
 
 func _refresh_ui() -> void:
 	if timer_label == null:
@@ -400,11 +417,16 @@ func _randomize_round_defects() -> void:
 
 	for box_index in range(BOX_TOTAL):
 		var available: Array = DEFECT_OPTIONS.duplicate()
+		available.erase(PATH_UNREACHABLE)
 		available = ChallengeSession.shuffled(&"inspecao_pacotes/defect_order_%s" % box_index, available, _round_index)
 
-		# Cada caixa recebe uma combinação independente de zero a quatro falhas.
+		# O congestionamento é uma ocorrência independente e rara: não deve
+		# dominar a rodada nem transformar todo pacote em ausência na esteira.
 		var defect_count := rng.randi_range(0, DEFECT_OPTIONS.size())
-		round_defects.append(available.slice(0, defect_count))
+		var defects: Array = available.slice(0, mini(defect_count, available.size()))
+		if rng.randi_range(0, 3) == 0:
+			defects.append(PATH_UNREACHABLE)
+		round_defects.append(defects)
 
 	_round_index += 1
 

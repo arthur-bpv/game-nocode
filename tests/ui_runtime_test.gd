@@ -28,10 +28,24 @@ func _run() -> void:
 	var login_form: VBoxContainer = lan._body
 	var address := login_form.get_child(0) as LineEdit
 	assert(address != null, "O login LAN deve oferecer o endereço do servidor.")
+	var suap_button := login_form.get_child(1) as Button
+	assert(suap_button != null and "SUAP" in suap_button.text, "O login LAN deve oferecer entrada com SUAP.")
 	lan._login("http://servidor.inseguro")
 	assert(lan._phase == "login" and "HTTPS" in lan._status.text, "O servidor LAN exige HTTPS.")
 	lan.go_back()
 	assert(menu._lan == null and multiplayer.is_visible_in_tree(), "Voltar deve reabrir o menu.")
+	assert(multiplayer.has_focus(), "Voltar da LAN deve devolver o foco ao botão Multiplayer.")
+	var profile_button := menu.get_node("%ProfileButton") as Button
+	profile_button.pressed.emit()
+	var customize_button := menu.find_child("CustomizeCharacter", true, false) as Button
+	assert(customize_button != null and customize_button.is_visible_in_tree())
+	customize_button.pressed.emit()
+	var customizer := menu.find_child("PlayerCustomizer", true, false) as Control
+	assert(customizer != null and customizer.is_visible_in_tree(), "A personalização deve abrir pelo perfil.")
+	_send_cancel_to(menu)
+	assert(not customizer.is_visible_in_tree() and customize_button.has_focus(), "ESC deve voltar da personalização ao perfil.")
+	_send_cancel_to(menu)
+	assert(profile_button.is_visible_in_tree() and profile_button.has_focus(), "ESC deve voltar do perfil ao menu.")
 	menu._on_singleplayer_pressed()
 	assert(menu.find_child("Discipline_redes", true, false) is Button,
 		"A tela de história deve abrir os cards de disciplina.")

@@ -59,7 +59,7 @@ var _from := Vector2i(-1, -1)
 var _current_room: StringName
 
 func _ready() -> void:
-	if StudySession.topic_id != StudySession.DEFAULT_TOPIC_ID:
+	if StudySession.topic_id not in [StudySession.DEFAULT_TOPIC_ID, &"routing"]:
 		set_physics_process(false)
 		return
 
@@ -187,7 +187,8 @@ func _refresh() -> void:
 
 	var next := StudySession.next_available_task()
 	_target_slot = next.map_slot if next != null else &""
-	_destination.text = "Siga para a sala %02d" % _number_by_slot[_target_slot] if next != null else ""
+	var direction := "Siga para a sala %02d" if StudySession.current_topic().sequential else "Sugestão: sala %02d"
+	_destination.text = direction % _number_by_slot[_target_slot] if next != null else ""
 	_from = Vector2i(-1, -1)
 	_path.clear()
 	_update_path()
