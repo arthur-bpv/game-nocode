@@ -66,6 +66,15 @@ func (s *server) encryption() cipher.AEAD {
 	return gcm
 }
 
+func (s *server) browserCookie() http.Cookie {
+	cookie := http.Cookie{Name: "netbot", Path: "/", HttpOnly: true, SameSite: http.SameSiteLaxMode, MaxAge: 300}
+	if strings.HasPrefix(s.cfg.base, "https://") {
+		cookie.Name = "__Host-netbot"
+		cookie.Secure = true
+	}
+	return cookie
+}
+
 func (s *server) browser(w http.ResponseWriter, r *http.Request) {
 	if r.Method != http.MethodGet {
 		w.Header().Set("Allow", "GET")
@@ -83,7 +92,9 @@ func (s *server) browser(w http.ResponseWriter, r *http.Request) {
 		page(w, 400, "A tentativa expirou ou já foi aberta. Volte ao jogo.")
 		return
 	}
-	http.SetCookie(w, &http.Cookie{Name: "__Host-netbot", Value: cookie, Path: "/", Secure: true, HttpOnly: true, SameSite: http.SameSiteLaxMode, MaxAge: 300})
+	browserCookie := s.browserCookie()
+	browserCookie.Value = cookie
+	http.SetCookie(w, &browserCookie)
 	endpoint, _ := url.Parse(s.cfg.authorize)
 	q := endpoint.Query()
 	q.Set("client_id", s.cfg.client)
@@ -107,7 +118,7 @@ func (s *server) callback(w http.ResponseWriter, r *http.Request) {
 	}
 	q := r.URL.Query()
 	state := q.Get("state")
-	cookie, err := r.Cookie("__Host-netbot")
+	cookie, err := r.Cookie(s.browserCookie().Name)
 	if err != nil || len(state) != 43 {
 		page(w, 400, "Retorno de autenticação inválido. Volte ao jogo.")
 		return

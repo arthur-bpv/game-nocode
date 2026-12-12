@@ -24,15 +24,15 @@ cp .env.example .env
 ```
 
 Preencha `.env` com os dados do laboratório, banco e cliente OAuth SUAP.
-Configure DNS, certificados HTTPS e acesso da rede conforme o
-[guia de implantação](docs/multiplayer_lan.md) antes de iniciar:
+Use o IP da rede local em `LAN_BIND_IP` e `http://IP` em `PUBLIC_URL`.
+Confira o [guia de implantação](docs/multiplayer_lan.md) antes de iniciar:
 
 ```sh
 docker compose config --quiet
 docker compose up -d --build
 ```
 
-O Compose executa o proxy HTTPS, o serviço Go e o PostgreSQL. O contexto de
+O Compose executa o proxy HTTP, o serviço Go e o PostgreSQL. O contexto de
 build é a raiz do repositório, pois a imagem também inclui o mapa JSON.
 
 ## Testes
