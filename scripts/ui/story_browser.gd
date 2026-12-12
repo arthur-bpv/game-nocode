@@ -24,6 +24,9 @@ const TASK_STATES := {
 	&"unavailable": ["—", "Em breve", MUTED],
 }
 
+var launch_title := ""
+var breadcrumb_title := "NETBOT  /  MODO HISTÓRIA"
+
 var _discipline: StudyDiscipline
 var _topic: StudyTopic
 var _margins: MarginContainer
@@ -97,7 +100,7 @@ func _build_layout() -> void:
 	var back := _action("Voltar", go_back)
 	back.name = "BackButton"
 	_header.add_child(back)
-	var breadcrumb := _label("NETBOT  /  MODO HISTÓRIA", 14, MUTED, true)
+	var breadcrumb := _label(breadcrumb_title, 14, MUTED, true)
 	breadcrumb.size_flags_horizontal = SIZE_EXPAND_FILL
 	breadcrumb.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	_header.add_child(breadcrumb)
@@ -238,11 +241,11 @@ func _render_topic() -> void:
 	_launch_button.disabled = not _can_launch()
 	match StringName(summary.state):
 		&"completed":
-			_launch_button.text = "Revisar"
+			_launch_button.text = launch_title if not launch_title.is_empty() else "Revisar"
 		&"in_progress":
-			_launch_button.text = "Continuar"
+			_launch_button.text = launch_title if not launch_title.is_empty() else "Continuar"
 		_:
-			_launch_button.text = "Iniciar"
+			_launch_button.text = launch_title if not launch_title.is_empty() else "Iniciar"
 	if _launch_button.disabled:
 		_launch_button.text = "Em breve"
 

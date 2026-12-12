@@ -35,6 +35,7 @@ type layout struct {
 
 type room struct {
 	code, name, state, id, outcome string
+	mode, discipline, topic        string
 	players                        [2]*player
 	expires                        time.Time
 	tick                           int
@@ -49,6 +50,7 @@ type player struct {
 	x, y, dx, dy       float64
 	seq, applied       int
 	inputAt, lostUntil time.Time
+	skin               map[string]string
 }
 
 type peer struct {
@@ -240,6 +242,10 @@ func (s *server) handle(p *peer, msg command) {
 		p.reject(msg.ID, "incompatible_version")
 		return
 	}
+	if msg.Type == "world_state" {
+		s.worldState(p, msg.Payload, now)
+		return
+	}
 	if msg.Type == "input" {
 		s.input(p, msg.Payload, now)
 		return
@@ -279,6 +285,10 @@ func (s *server) action(p *peer, msg command, now time.Time) {
 	r := p.room
 	if msg.Type == "ping" {
 		p.respond("pong", msg.ID, nil)
+		return
+	}
+	if r != nil && r.mode == "story" {
+		s.storyAction(p, msg, now)
 		return
 	}
 	switch msg.Type {
@@ -396,6 +406,18 @@ func (r *room) role(id string) int {
 }
 
 func (r *room) all(check func(*player) bool) bool {
+	if r.mode == "story" {
+		present := false
+		for _, member := range r.players {
+			if member != nil {
+				present = true
+				if !check(member) {
+					return false
+				}
+			}
+		}
+		return present
+	}
 	return r.players[0] != nil && r.players[1] != nil && check(r.players[0]) && check(r.players[1])
 }
 
@@ -408,7 +430,7 @@ func (r *room) broadcastRoom() {
 	}
 	for _, member := range r.players {
 		if member != nil && member.peer != nil {
-			member.peer.send("room_state", "", map[string]any{"code": r.code, "name": r.name, "state": r.state, "players": players})
+			member.peer.send("room_state", "", map[string]any{"code": r.code, "name": r.name, "state": r.state, "players": players, "mode": r.mode, "discipline": r.discipline, "topic": r.topic})
 		}
 	}
 }
@@ -431,10 +453,17 @@ func (s *server) enter(p *peer, msg command, now time.Time) {
 	}
 	if msg.Type == "create_room" {
 		var body struct {
-			Name string `json:"name"`
+			Name       string `json:"name"`
+			Mode       string `json:"mode"`
+			Discipline string `json:"discipline"`
+			Topic      string `json:"topic"`
 		}
 		if !payload(msg.Payload, &body) || !validName(strings.TrimSpace(body.Name), 32) {
 			p.reject(msg.ID, "invalid_room_name")
+			return
+		}
+		if body.Mode != "" && (body.Mode != "story" || body.Discipline != "redes" || (body.Topic != "tcp_ip_modelo_osi" && body.Topic != "routing")) {
+			p.reject(msg.ID, "incompatible_map")
 			return
 		}
 		if len(s.rooms) >= 256 || !s.allowLocked("create:"+p.account.ID, 6, time.Minute) {
@@ -447,6 +476,7 @@ func (s *server) enter(p *peer, msg command, now time.Time) {
 		}
 		r := &room{code: code, name: strings.TrimSpace(body.Name), state: lobby, expires: now.Add(15 * time.Minute)}
 		s.rooms[code] = r
+		r.mode, r.discipline, r.topic = body.Mode, body.Discipline, body.Topic
 		r.players[0] = &player{account: p.account, peer: p}
 		p.room = r
 		r.broadcastRoom()
@@ -470,6 +500,10 @@ func (s *server) enter(p *peer, msg command, now time.Time) {
 	}
 	if !s.allowLocked("join-room:"+r.code, 30, time.Minute) {
 		p.reject(msg.ID, "rate_limit")
+		return
+	}
+	if r.mode == "story" {
+		s.joinStory(p, r, msg.ID, now)
 		return
 	}
 	if r.state != lobby {
@@ -520,8 +554,8 @@ func (s *server) start(r *room, requester *peer, requestID string) {
 	r.id = id
 	if r.state != starting || !r.all(func(v *player) bool { return v.peer != nil }) {
 		for role, member := range r.players {
-			if member.peer != nil {
-				member.peer.send("match_started", "", map[string]any{"id": r.id, "map": s.layout.Version, "role": role, "resume": true})
+			if member != nil && member.peer != nil {
+				member.peer.send("match_started", "", r.matchPayload(s, role, true))
 			}
 		}
 		s.finish(r, "abandoned")
@@ -530,9 +564,15 @@ func (s *server) start(r *room, requester *peer, requestID string) {
 	r.state = loading
 	r.expires = time.Now().Add(20 * time.Second)
 	for role, member := range r.players {
+		if member == nil {
+			continue
+		}
 		spawn := s.layout.Spawns[role]
+		if r.mode == "story" {
+			spawn = [2]float64{0, 0}
+		}
 		member.x, member.y = spawn[0], spawn[1]
-		member.peer.send("match_started", "", map[string]any{"id": r.id, "map": s.layout.Version, "role": role})
+		member.peer.send("match_started", "", r.matchPayload(s, role, false))
 	}
 	r.broadcastRoom()
 }
@@ -543,11 +583,16 @@ func (s *server) createMatch(ctx context.Context, r *room, id *string) error {
 		return err
 	}
 	defer tx.Rollback(ctx)
-	if err = tx.QueryRow(ctx, "INSERT INTO matches(map_version) VALUES ($1) RETURNING id", s.layout.Version).Scan(id); err != nil {
+	if err = tx.QueryRow(ctx, "INSERT INTO matches(map_version) VALUES ($1) RETURNING id", r.mapVersion(s)).Scan(id); err != nil {
 		return err
 	}
-	if _, err = tx.Exec(ctx, "INSERT INTO match_players VALUES ($1,$2,0),($1,$3,1)", *id, r.players[0].account.ID, r.players[1].account.ID); err != nil {
-		return err
+	for role, member := range r.players {
+		if member == nil {
+			continue
+		}
+		if _, err = tx.Exec(ctx, "INSERT INTO match_players VALUES ($1,$2,$3)", *id, member.account.ID, role); err != nil {
+			return err
+		}
 	}
 	return tx.Commit(ctx)
 }
@@ -568,6 +613,14 @@ func (s *server) disconnect(p *peer) {
 	}
 	member.peer = nil
 	member.dx, member.dy = 0, 0
+	if r.mode == "story" && r.state != lobby {
+		member.lostUntil = time.Now().Add(30 * time.Second)
+		if r.state == loading && r.expires.Before(member.lostUntil) {
+			r.expires = member.lostUntil
+		}
+		r.broadcastRoom()
+		return
+	}
 	switch r.state {
 	case lobby:
 		if role == 0 {
@@ -582,7 +635,7 @@ func (s *server) disconnect(p *peer) {
 			r.expires = member.lostUntil
 		}
 		for _, other := range r.players {
-			if other.peer != nil {
+			if other != nil && other.peer != nil {
 				other.peer.send("peer_disconnected", "", map[string]int{"seconds": 30})
 			}
 		}
@@ -607,7 +660,7 @@ func (s *server) resume(p *peer, requestID, id string, now time.Time) {
 		}
 		role := r.role(p.account.ID)
 		member := r.players[role]
-		if member.account.ID != p.account.ID || member.peer != nil {
+		if member == nil || member.account.ID != p.account.ID || member.peer != nil {
 			break
 		}
 		if (r.state == loading || r.state == playing) && !now.Before(member.lostUntil) {
@@ -620,7 +673,7 @@ func (s *server) resume(p *peer, requestID, id string, now time.Time) {
 			r.sendResult(p)
 			return
 		}
-		p.respond("match_started", requestID, map[string]any{"id": r.id, "map": s.layout.Version, "role": role, "resume": r.state != loading, "seq": member.seq})
+		p.respond("match_started", requestID, r.matchPayload(s, role, r.state != loading))
 		r.broadcastRoom()
 		s.broadcastTask(r)
 		s.snapshot(r)
@@ -679,7 +732,7 @@ func (s *server) persistResult(r *room) {
 	}
 	slog.Info("match finished", "match", r.id, "outcome", r.outcome, "persisted", r.persisted)
 	for _, member := range r.players {
-		if member.peer != nil {
+		if member != nil && member.peer != nil {
 			r.sendResult(member.peer)
 		}
 	}
@@ -690,8 +743,11 @@ func (r *room) sendResult(p *peer) {
 }
 
 func (s *server) broadcastTask(r *room) {
+	if r.mode == "story" {
+		return
+	}
 	for role, member := range r.players {
-		if member.peer == nil {
+		if member == nil || member.peer == nil {
 			continue
 		}
 		state := map[string]any{"stage": r.stage, "role": role}
@@ -736,11 +792,14 @@ func (m layout) valid(x, y float64) bool {
 func (s *server) snapshot(r *room) {
 	positions := make([]map[string]any, 0, 2)
 	for role, member := range r.players {
-		positions = append(positions, map[string]any{"role": role, "x": member.x, "y": member.y, "ack": member.applied})
+		if member == nil {
+			continue
+		}
+		positions = append(positions, map[string]any{"role": role, "x": member.x, "y": member.y, "ack": member.applied, "skin": member.skin, "nickname": member.account.Nickname, "connected": member.peer != nil})
 	}
 	msg := packet{protocol, "snapshot", "", map[string]any{"tick": r.tick, "positions": positions, "server_ms": time.Now().UnixMilli()}}
 	for _, member := range r.players {
-		if member.peer == nil {
+		if member == nil || member.peer == nil {
 			continue
 		}
 		select {
@@ -772,6 +831,10 @@ func (s *server) step(now time.Time) {
 		}
 	}
 	for code, r := range s.rooms {
+		if r.mode == "story" && (r.state == playing || r.state == loading) {
+			s.stepStory(r, now)
+			continue
+		}
 		switch r.state {
 		case lobby:
 			if !now.Before(r.expires) {
@@ -793,7 +856,7 @@ func (s *server) step(now time.Time) {
 			}
 			paused := false
 			for _, member := range r.players {
-				if member.peer == nil {
+				if member == nil || member.peer == nil {
 					paused = true
 					if !now.Before(member.lostUntil) {
 						s.finish(r, "abandoned")

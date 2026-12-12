@@ -1,6 +1,16 @@
 # Multiplayer LAN do NETBOT
 
-O cliente Godot abre o SUAP no navegador. O servidor Go recebe o retorno OAuth, emite a sessão do jogo e controla presença, posições, colisões e etapas da inspeção. PostgreSQL guarda contas, sessões e resultados. O mapa cooperativo simplificado usa `data/lan/inspection.json` em ambos os builds. Atualize a versão nesse arquivo se mudar a geometria e distribua os dois builds juntos. Nos presets de exportação Godot, inclua `data/lan/*.json` no filtro de arquivos não reconhecidos como recursos.
+O cliente Godot abre o SUAP no navegador. O servidor Go recebe o retorno OAuth, emite a sessão do jogo e gerencia salas e a presença dos participantes. O cliente usa os mapas, personagens, missões e progresso do jogo principal. PostgreSQL guarda as contas, sessões e o histórico de participação.
+
+## Multiplayer no jogo principal
+
+O menu **Multiplayer LAN** usa o login SUAP e abre os mesmos mapas do modo história. Ao criar uma sala, escolha a disciplina e o assunto no navegador já usado pelo jogo. O anfitrião pode iniciar sozinho; a segunda pessoa entra com o código mesmo após o início. A sala comporta dois jogadores. A saída do convidado não encerra a partida do anfitrião; a saída do anfitrião encerra a sala.
+
+Os dois assuntos atuais de Redes (Protocolos e Endereçamento e Roteamento Estático e Dinâmico) usam suas cenas originais, com tablet, terminais, lista de missões, personalização e conquistas. Posições, apelidos e skins são transmitidos entre os participantes. As atividades e os distintivos continuam individuais, no perfil local existente; resolver uma tarefa no outro computador não concede automaticamente a conquista a todos. O pause é local e mantém a conexão ativa. Uma desconexão reserva o lugar por 30 segundos.
+
+O movimento e as colisões são os do `CharacterBody2D` original. O servidor limita frequência, sequência, velocidade e coordenadas das atualizações, mas não valida as paredes ou as respostas das missões deste modo. Este protocolo não transforma o progresso local em uma classificação competitiva validada no servidor. O protocolo antigo da inspeção simplificada continua aceito para clientes anteriores; o novo cliente abre somente as cenas do jogo principal.
+
+Para distribuir esta integração, atualize cliente e servidor juntos. O servidor aplica a migração `002_story_members.sql` para preservar o histórico quando um convidado sai e outro ocupa a vaga. A interface indica o código durante a partida e permite copiá-lo.
 
 ## Implantação no laboratório
 
@@ -30,8 +40,10 @@ O comando de restauração acima é para um Compose isolado, sem clientes conect
 
 ## Verificação
 
+- `tests/lan_world_test.gd` verifica o mapa original, o tablet, a lista de missões, a aparência remota e o início solo. Para o teste de ponta a ponta com duas instâncias do jogo, execute os testes Go em `server` com `NETBOT_GODOT_BIN` apontando para o executável do Godot e `NETBOT_TEST_DATABASE_URL` para um banco descartável. `TestStoryGodotClients` abre o mapa de Roteamento, começa sozinho, admite o convidado depois, transmite movimento e skin, reconecta o convidado e verifica que sua saída mantém o anfitrião jogando. O teste usa sessões de teste; o login institucional real deve ser exercitado separadamente.
+
 - Para a integração automatizada, forneça `NETBOT_TEST_DATABASE_URL` apontando para um PostgreSQL local descartável e rode `go test -race -v ./...` em `server`. O teste cria um schema isolado e um provedor OAuth HTTPS simulado.
-- No laboratório, use duas contas distintas na mesma versão. Crie sala, entre por código, marque pronto e comece. Percorra o mapa com WASD ou setas. O leitor lê o terminal e comunica os dados ao colega, que registra o diagnóstico. Compare os resultados, repita com abandono e confirme o progresso do Modo História e o reset local.
-- Interrompa a rede de uma estação durante a partida. Verifique retomada e posição antes de 30 segundos e abandono depois de 30 segundos de ausência detectada pelo servidor. Repita após reiniciar o servidor para verificar o desfecho interrompido. Confirme negação de acesso direto ao PostgreSQL nas estações.
+- No laboratório, use duas contas distintas na mesma versão. Crie uma sala, escolha um assunto e comece sozinho. Abra a segunda instância e entre pelo código depois do início. Percorra o mesmo mapa com WASD ou setas, confira as skins e os apelidos e abra as missões pelo tablet e pelos terminais originais. Saia com o convidado e confirme que o anfitrião continua. Compare o progresso e os distintivos de cada perfil e confirme o reset local.
+- Interrompa a rede de uma estação durante a partida. Verifique retomada e posição antes de 30 segundos. Depois desse prazo, o lugar do convidado é liberado; a ausência do anfitrião encerra a sala. Repita após reiniciar o servidor para verificar o desfecho interrompido. Confirme negação de acesso direto ao PostgreSQL nas estações.
 - Para os 30 minutos de medição, sincronize os relógios e inicie ambas as estações com `NETBOT_LAN_MEASURE=1`. Colete os eventos `rtt_ms`. Para medir movimento, use a diferença entre `remote at_ms` e `input at_ms` em estações distintas com os mesmos campos `match`, `role` e `seq`. Use os deltas das contagens cumulativas de execução em `/metrics`, acessível internamente em `netbot:8080`, para estimar o p95 da duração dos ticks. Os limites dos buckets são inclusivos e cada tick conta em um único bucket.
 - Registre versão, topologia, duração, perda, p95 de RTT, p95 de movimento remoto e p95 do tick. Compare com 80, 150 e 25 ms, respectivamente. Repita com latência e perda simuladas em ambiente de teste.

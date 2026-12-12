@@ -2,6 +2,13 @@ extends AnimatedSprite2D
 
 const SKIN_RENDERER := preload("res://scripts/player_skin.gd")
 
+var _network_skin: Dictionary = {}
+
+func set_network_skin(selection: Dictionary) -> void:
+	_network_skin = PlayerData._validated_skin(selection)
+	if is_node_ready():
+		_apply_skin()
+
 var _humanoid := false
 var _spinning := false
 var _horse_spin_elapsed := 0.0
@@ -23,7 +30,7 @@ func _apply_skin() -> void:
 	var previous_animation := animation
 	var previous_frame := frame
 	var previous_progress := frame_progress
-	var skin := PlayerData.get_skin()
+	var skin: Dictionary = _network_skin if not _network_skin.is_empty() else PlayerData.get_skin()
 	_humanoid = skin[&"chassis"] == &"popsul"
 	_spinning = skin[&"chassis"] == &"horse"
 	set_process(_spinning)

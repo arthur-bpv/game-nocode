@@ -18,7 +18,7 @@ config/icon="res://icon.svg"
 
 [autoload]
 
-MCPRuntimeProbe="*uid://bsg12huaf1u5i"
+MCPRuntimeProbe="*res://addons/godot_mcp/runtime/mcp_runtime_probe.gd"
 PlayerData="*res://scripts/player_data.gd"
 StudySession="*res://scripts/study/study_session.gd"
 ChallengeSession="*res://scripts/study/challenge_session.gd"
@@ -26,6 +26,7 @@ AudioSettings="*res://scripts/autoload/audio_settings.gd"
 BackgroundMusic="*res://scripts/autoload/background_music.gd"
 SoundEffects="*res://scripts/autoload/sound_effects.gd"
 SceneTransition="*res://scripts/autoload/scene_transition.gd"
+LanSession="*res://scripts/lan/session.gd"
 
 [display]
 

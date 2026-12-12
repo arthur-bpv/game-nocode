@@ -43,6 +43,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	get_viewport().set_input_as_handled()
 
 func _ready() -> void:
+	LanSession.attach_world.call_deferred(get_parent().get_parent())
 	BackgroundMusic.stop_menu()
 	SoundEffects.set_world_ambience_enabled(true)
 	tablet.visibility_changed.connect(_refresh_hud_visibility)

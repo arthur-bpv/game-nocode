@@ -20,6 +20,10 @@ func _ready() -> void:
 	singleplayer_button.grab_focus()
 	confirmation.confirmed.connect(_on_confirmation_accepted)
 	confirmation.cancelled.connect(_restore_confirmation_focus)
+	var notice := LanSession.take_notice()
+	if not notice.is_empty():
+		%ProgressFeedback.text = notice
+		%ProgressFeedback.show()
 	if PlayerData.story_topic != &"":
 		var discipline := PlayerData.story_discipline
 		var topic := PlayerData.story_topic
@@ -126,12 +130,12 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	if confirmation.visible:
 		confirmation.cancel()
+	elif _lan != null:
+		_lan.go_back()
 	elif _story != null and _story.visible:
 		_story.go_back()
 	elif _profile != null and _profile.visible:
 		_profile.go_back()
-	elif _lan != null:
-		_lan.go_back()
 	else:
 		return
 	get_viewport().set_input_as_handled()

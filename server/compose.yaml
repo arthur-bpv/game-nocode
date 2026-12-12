@@ -16,7 +16,11 @@ services:
       dockerfile: server/Dockerfile
     restart: unless-stopped
     environment:
-      DATABASE_URL: "postgresql://netbot:${NETBOT_DB_PASSWORD:?set NETBOT_DB_PASSWORD}@db/netbot?sslmode=disable"
+      PGHOST: db
+      PGDATABASE: netbot
+      PGUSER: netbot
+      PGPASSWORD: "${NETBOT_DB_PASSWORD:?set NETBOT_DB_PASSWORD}"
+      PGSSLMODE: disable
       PUBLIC_URL: ${PUBLIC_URL:?set PUBLIC_URL}
       OAUTH_ISSUER: ${OAUTH_ISSUER:?set OAUTH_ISSUER}
       OAUTH_AUTHORIZE_URL: ${OAUTH_AUTHORIZE_URL:?set OAUTH_AUTHORIZE_URL}

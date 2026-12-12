@@ -3,8 +3,8 @@ extends VBoxContainer
 signal back_requested
 
 const CLIENT := preload("res://scripts/lan/client.gd")
-const MAP_VIEW := preload("res://scripts/lan/map_view.gd")
-const MAP_FILE := "res://data/lan/inspection.json"
+const STORY_BROWSER := preload("res://scripts/ui/story_browser.gd")
+const PROFILE_SCREEN := preload("res://scripts/ui/player_profile.gd")
 const ERRORS := {
 	"unreachable": "Servidor inacessível. Confira o endereço e a rede.",
 	"certificate": "Falha ao validar o certificado HTTPS do servidor.",
@@ -24,7 +24,7 @@ const ERRORS := {
 	"room_closed": "A sala foi fechada pelo anfitrião ou perdeu a conexão durante o início.",
 	"room_full": "A sala já está cheia.",
 	"match_started": "A sala já iniciou uma partida.",
-	"not_ready": "O anfitrião pode iniciar quando os dois estiverem prontos.",
+	"not_ready": "O anfitrião pode iniciar a partida, mesmo sozinho.",
 	"already_in_room": "Sua conta já ocupa um lugar em outra sala.",
 	"account_connected": "Sua conta ainda está conectada. Aguarde alguns segundos.",
 	"match_unavailable": "Não foi possível recuperar o resultado da partida.",
@@ -40,15 +40,8 @@ var _status: Label
 var _generation := 0
 var _attempt := {}
 var _account := {}
-var _layout := {}
 var _room := {}
 var _match := ""
-var _role := 0
-var _remote_position := Vector2.INF
-var _measure := OS.get_environment("NETBOT_LAN_MEASURE") == "1"
-var _map: Control
-var _seq := 0
-var _elapsed := 0.0
 var _phase := ""
 var _reconnect_deadline := 0
 var _connect_deadline := 0
@@ -56,7 +49,9 @@ var _retry_at := 0
 var _ready_button: Button
 var _start_button: Button
 var _roster: Label
-var _task_label: Label
+var _browser: Control
+var _profile: Control
+var _chosen_name := ""
 
 func _ready() -> void:
 	add_theme_constant_override("separation", 10)
@@ -83,7 +78,6 @@ func _change(phase: String, status := "") -> void:
 	for child in _body.get_children():
 		_body.remove_child(child)
 		child.queue_free()
-	_map = null
 	_status.text = status
 
 func _label(value: String) -> Label:
@@ -264,73 +258,88 @@ func _rooms(status := "") -> void:
 	_room.clear()
 	_change("rooms", status)
 	_label("Jogador: " + str(_account.nickname))
+	_label("Jogue nos mapas do modo história com seu personagem. Comece sozinho ou convide alguém.")
 	var name := _field("Nome da sala", 32)
-	_button("CRIAR SALA", func(): _net.send_action("create_room", {"name": name.text.strip_edges()}))
+	_button("CRIAR SALA · ESCOLHER ASSUNTO", func(): _choose_topic(name.text.strip_edges()))
+	_button("PERSONAGEM E CONQUISTAS", _open_profile)
 	var code := _field("Código de seis caracteres", 6)
 	_button("ENTRAR COM CÓDIGO", func(): _net.send_action("join_room", {"code": code.text.strip_edges().to_upper()}))
 	_button("ALTERAR APELIDO", func(): _net.close_socket(); _nickname())
 	_button("ENCERRAR SESSÃO E VOLTAR", _logout)
 
+func _choose_topic(room_name: String) -> void:
+	if room_name.is_empty():
+		_status.text = "Informe um nome para a sala."
+		return
+	_chosen_name = room_name
+	_browser = STORY_BROWSER.new()
+	_browser.launch_title = "CRIAR SALA NESTE ASSUNTO"
+	_browser.breadcrumb_title = "NETBOT  /  MULTIPLAYER  /  ESCOLHER ASSUNTO"
+	get_tree().current_scene.add_child(_browser)
+	_browser.back_requested.connect(_close_browser)
+	_browser.launch_requested.connect(_create_story_room)
+	get_parent().get_parent().get_parent().hide()
+	_browser.open()
+
+func _close_browser() -> void:
+	if is_instance_valid(_browser):
+		_browser.queue_free()
+	_browser = null
+	get_parent().get_parent().get_parent().show()
+
+func _create_story_room(discipline: StudyDiscipline, topic: StudyTopic) -> void:
+	_close_browser()
+	_status.text = "Criando sala…"
+	_net.send_action("create_room", {"name": _chosen_name, "mode": "story", "discipline": str(discipline.id), "topic": str(topic.id)})
+
+func _open_profile() -> void:
+	_profile = PROFILE_SCREEN.new()
+	get_tree().current_scene.add_child(_profile)
+	get_parent().get_parent().get_parent().hide()
+	_profile.back_requested.connect(func():
+		_profile.queue_free()
+		_profile = null
+		get_parent().get_parent().get_parent().show()
+	)
+	_profile.open()
+
 func _lobby() -> void:
 	_change("lobby")
-	_label("%s  ·  Código %s" % [_room.name, _room.code])
+	_label("%s · Código %s" % [_room.name, _room.code])
+	var discipline := StudySession.catalog.find_discipline(StringName(_room.get("discipline", "redes")))
+	var topic := discipline.find_topic(StringName(_room.get("topic", "tcp_ip_modelo_osi"))) if discipline != null else null
+	if topic != null:
+		_label(topic.title)
+	_label("Você pode começar sozinho. Compartilhe o código para alguém entrar durante a partida.")
 	_roster = _label("")
-	_ready_button = _button("MARCAR PRONTO", func():
-		for entry in _room.players:
-			if entry.id == _account.id:
-				_net.send_action("set_ready", {"ready": not entry.ready})
-	)
+	_ready_button = null
 	_start_button = _button("INICIAR PARTIDA", func(): _net.send_action("start_match"))
+	_button("COPIAR CÓDIGO", func(): DisplayServer.clipboard_set(str(_room.code)))
 	_button("SAIR DA SALA", func(): _net.send_action("leave"))
 	_update_lobby()
 
 func _update_lobby() -> void:
 	var roster := PackedStringArray()
 	var host := false
-	var all_ready: bool = _room.players.size() == 2 and _room.state == "lobby"
 	for entry in _room.players:
-		roster.append("%s · %s" % [entry.nickname, "pronto" if entry.ready else "aguardando"])
-		all_ready = all_ready and entry.ready and entry.connected
+		roster.append("%s · %s" % [entry.nickname, "anfitrião" if int(entry.role) == 0 else "convidado"])
 		if entry.id == _account.id:
 			host = int(entry.role) == 0
-			_ready_button.text = "DESMARCAR PRONTO" if entry.ready else "MARCAR PRONTO"
 	_roster.text = "\n".join(roster)
-	_ready_button.disabled = _room.state != "lobby"
 	_start_button.visible = host
-	_start_button.disabled = not all_ready
+	_start_button.disabled = _room.state != "lobby"
+	if not host:
+		_status.text = "Aguardando o anfitrião iniciar."
 
 func _start_map(data: Dictionary) -> void:
-	_match = data.id
-	_role = int(data.role)
-	_seq = int(data.get("seq", 0))
-	_remote_position = Vector2.INF
-	var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(MAP_FILE))
-	_layout = parsed if parsed is Dictionary else {}
-	if _layout.get("version", "") != data.map:
-		_change("game", _error("incompatible_map"))
-		_button("SAIR DA SALA", func(): _net.send_action("leave"))
+	if data.get("mode", "") != "story":
+		_status.text = "Atualize o servidor para jogar nos mapas do modo história."
+		_net.send_action("leave")
 		return
-	_change("game", "Aguardando carregamento dos dois jogadores…")
-	_map = MAP_VIEW.new()
-	_map.layout = _layout
-	_map.role = _role
-	_map.custom_minimum_size = Vector2(510, 295)
-	_body.add_child(_map)
-	_task_label = _label("Mova-se com WASD ou com as setas até o terminal.")
-	if _role == 0:
-		_button("LER TERMINAL", func(): _net.send_action("interact"))
-	else:
-		var choices := OptionButton.new()
-		choices.add_item("Cabo com falha de continuidade")
-		choices.add_item("Porta do switch desligada")
-		choices.add_item("Endereço IP duplicado")
-		_body.add_child(choices)
-		_button("REGISTRAR DIAGNÓSTICO", func():
-			_net.send_action("submit_answer", {"answer": ["cabo", "porta", "ip"][choices.selected]})
-		)
-	_button("ABANDONAR PARTIDA", func(): _net.send_action("leave"))
-	if not data.get("resume", false):
-		_net.send_action("map_loaded", {"map": _layout.version})
+	_match = data.id
+	_net.received.disconnect(_on_message)
+	_net.disconnected.disconnect(_on_disconnect)
+	LanSession.begin(_net, _account, data)
 
 func _result(data: Dictionary) -> void:
 	var outcomes := {"completed": "Inspeção concluída em cooperação.", "abandoned": "Partida abandonada.", "interrupted": "Partida interrompida pelo reinício do servidor."}
@@ -365,22 +374,6 @@ func _on_message(message: Dictionary) -> void:
 		"match_started":
 			_connect_deadline = 0
 			_start_map(data)
-		"snapshot":
-			if is_instance_valid(_map):
-				_map.ingest(data.positions)
-				if _measure:
-					for entry in data.positions:
-						if int(entry.role) != _role:
-							var point := Vector2(entry.x, entry.y)
-							if _remote_position != Vector2.INF and point != _remote_position:
-								print("netbot_lan remote match=", _match, " role=", int(entry.role), " seq=", int(entry.ack), " at_ms=", _wall_ms())
-							_remote_position = point
-		"task_state":
-			if _phase == "game" and is_instance_valid(_map):
-				if _role == 0:
-					_task_label.text = data.get("reading", "Leia o terminal e compartilhe a leitura com seu colega.")
-				else:
-					_task_label.text = "Registre o diagnóstico usando a leitura do colega." if data.stage == 1 else "Aguarde a leitura do terminal pelo colega."
 		"peer_disconnected":
 			_status.text = "Partida pausada. Aguardando reconexão."
 		"match_finished":
@@ -404,29 +397,21 @@ func _on_message(message: Dictionary) -> void:
 			else:
 				_status.text = _error(code)
 
-func _process(delta: float) -> void:
+func _process(_delta: float) -> void:
 	var now := Time.get_ticks_msec()
 	if _retry_at > 0 and now >= _retry_at:
 		_open_connection()
 	if _connect_deadline > 0 and now >= _connect_deadline:
 		_net.close_socket()
 		_schedule_retry("unreachable")
-	if _phase != "game" or not is_instance_valid(_map):
-		return
-	_elapsed += delta
-	if _elapsed < 0.05:
-		return
-	_elapsed = 0.0
-	_seq += 1
-	var motion := Input.get_vector("move_left", "move_right", "move_up", "move_down")
-	if _measure:
-		print("netbot_lan input match=", _match, " role=", _role, " seq=", _seq, " at_ms=", _wall_ms())
-	_net.send_action("input", {"seq": _seq, "x": motion.x, "y": motion.y})
-
-func _wall_ms() -> int:
-	return int(Time.get_unix_time_from_system() * 1000)
 
 func go_back() -> void:
+	if is_instance_valid(_profile):
+		_profile.go_back()
+		return
+	if is_instance_valid(_browser):
+		_browser.go_back()
+		return
 	match _phase:
 		"login":
 			back_requested.emit()

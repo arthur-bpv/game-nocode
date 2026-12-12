@@ -67,7 +67,7 @@ func send_action(kind: String, data := {}) -> String:
 	if _socket == null or _socket.get_ready_state() != WebSocketPeer.STATE_OPEN:
 		return ""
 	var message := {"version": VERSION, "type": kind, "payload": data}
-	if kind != "input":
+	if kind not in ["input", "world_state"]:
 		_serial += 1
 		message.id = str(_serial)
 	_socket.send_text(JSON.stringify(message))
