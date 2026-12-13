@@ -1,10 +1,10 @@
 # Multiplayer LAN do NETBOT
 
-O cliente Godot abre o SUAP no navegador. O servidor Go recebe o retorno OAuth, emite a sessão do jogo e gerencia salas e a presença dos participantes. O cliente usa os mapas, personagens, missões e progresso do jogo principal. PostgreSQL guarda as contas, sessões e o histórico de participação.
+O cliente Godot abre o provedor de identidade institucional no navegador. O servidor Go recebe o retorno OAuth, emite a sessão do jogo e gerencia salas e a presença dos participantes. O cliente usa os mapas, personagens, missões e progresso do jogo principal. PostgreSQL guarda as contas, sessões e o histórico de participação.
 
 ## Multiplayer no jogo principal
 
-O menu **Multiplayer LAN** usa o login SUAP e abre os mesmos mapas do modo história. Ao criar uma sala, escolha a disciplina e o assunto no navegador já usado pelo jogo. O anfitrião pode iniciar sozinho; a segunda pessoa entra com o código mesmo após o início. A sala comporta dois jogadores. A saída do convidado não encerra a partida do anfitrião; a saída do anfitrião encerra a sala.
+O menu **Multiplayer LAN** usa o login institucional e abre os mesmos mapas do modo história. Ao criar uma sala, escolha a disciplina e o assunto no navegador já usado pelo jogo. O anfitrião pode iniciar sozinho; a segunda pessoa entra com o código mesmo após o início. A sala comporta dois jogadores. A saída do convidado não encerra a partida do anfitrião; a saída do anfitrião encerra a sala.
 
 Os dois assuntos atuais de Redes (Protocolos e Endereçamento e Roteamento Estático e Dinâmico) usam suas cenas originais, com tablet, terminais, lista de missões, personalização e conquistas. Posições, apelidos e skins são transmitidos entre os participantes. As atividades e os distintivos continuam individuais, no perfil local existente; resolver uma tarefa no outro computador não concede automaticamente a conquista a todos. O pause é local e mantém a conexão ativa. Uma desconexão reserva o lugar por 30 segundos.
 
@@ -15,9 +15,9 @@ Para distribuir esta integração, atualize cliente e servidor juntos. O servido
 ## Implantação no laboratório
 
 1. Reserve o IP do host no DHCP. Defina `LAN_BIND_IP` com esse IP e `PUBLIC_URL` com a origem HTTP, por exemplo `http://192.0.2.10`. Use apenas a rede local aprovada, pois o tráfego HTTP do jogo, inclusive as credenciais de sessão do NETBOT, passa sem criptografia.
-2. Cadastre o cliente OAuth com o retorno exato de `PUBLIC_URL` seguido de `/v1/auth/callback`. Confirme se o SUAP aceita esse retorno HTTP por IP e se o aplicativo tem acesso ao endpoint de identidade HTTPS. O jogo usa PKCE S256. Se o SUAP exigir HTTPS para o retorno, será necessário usar uma origem HTTPS cadastrada e um proxy TLS.
+2. Cadastre o cliente OAuth com o retorno exato de `PUBLIC_URL` seguido de `/v1/auth/callback`. Confirme se o provedor de identidade aceita esse retorno HTTP por IP e se o aplicativo tem acesso ao endpoint de identidade HTTPS. O jogo usa PKCE S256. Se o provedor exigir HTTPS para o retorno, será necessário usar uma origem HTTPS cadastrada e um proxy TLS.
 3. Dentro de `server`, copie `.env.example` para `.env` com permissão 0600 e configure os valores. Gere senhas distintas para a administração do PostgreSQL e para o serviço com `openssl rand -hex 32` e a chave de identidade com `openssl rand -base64 32`. Preserve uma cópia protegida da chave de identidade junto aos procedimentos de recuperação.
-4. Permita TCP 80 apenas da sub-rede aprovada. Aplique o filtro também ao tráfego encaminhado pelo Docker. O Compose vincula a porta ao endereço LAN e mantém PostgreSQL em rede privada. O serviço precisa resolver e alcançar os endpoints HTTPS do SUAP.
+4. Permita TCP 80 apenas da sub-rede aprovada. Aplique o filtro também ao tráfego encaminhado pelo Docker. O Compose vincula a porta ao endereço LAN e mantém PostgreSQL em rede privada. O serviço precisa resolver e alcançar os endpoints HTTPS do provedor de identidade.
 5. Execute `docker compose config --quiet` e `docker compose up -d --build`. Verifique `GET /healthz` e `GET /readyz` via HTTP na rede local. A prontidão verifica o banco. Exercite o login de teste e confirme que as estações alcançam o host pelo Wi-Fi usado no laboratório.
 6. Digite o IP em **Multiplayer LAN**. O cliente assume `http://` na ausência de protocolo. Se houver um proxy TLS externo, informe a URL HTTPS correspondente. Para distribuir um endereço padrão no laboratório, defina `NETBOT_LAN_URL` no ambiente do jogo.
 
@@ -25,7 +25,7 @@ Para distribuir esta integração, atualize cliente e servidor juntos. O servido
 
 - O serviço aplica migrações na inicialização. Rode uma instância do servidor por banco. O estado em memória de uma sala depende da instância que a criou. Reinicie fora das partidas. O serviço marca partidas em andamento como interrompidas na inicialização e preserva desfechos confirmados. O cliente que manteve o ID da partida pode buscar o desfecho pela mesma conta enquanto a sessão estiver válida.
 - A limpeza elimina tentativas após cinco minutos e sessões após oito horas. Revogar uma sessão também fecha sua conexão em jogo. Para trocar o segredo OAuth, atualize a configuração e recrie o serviço correspondente. O HMAC é a chave de vínculo das contas. Antes do piloto, aprove com a instituição um procedimento de migração ou revinculação para eventual substituição dessa chave. Uma troca direta cria novos vínculos de identidade.
-- Defina com o IFRN contas elegíveis, responsáveis, retenção, exclusão de contas e resultados, e processo de incidente. Inclua esses prazos na política de backup. O banco guarda o vínculo pseudonimizado, apelido e resultado. O proxy vem com logs de requisições desabilitados para evitar que URLs de login apareçam em registros.
+- Defina com a instituição contas elegíveis, responsáveis, retenção, exclusão de contas e resultados, e processo de incidente. Inclua esses prazos na política de backup. O banco guarda o vínculo pseudonimizado, apelido e resultado. O proxy vem com logs de requisições desabilitados para evitar que URLs de login apareçam em registros.
 - Faça o backup a partir de `server` e restaure em uma instância isolada antes de uma atualização. O banco de restauração deve estar vazio e o usuário deve ter acesso de criação de objetos.
 
 ```sh

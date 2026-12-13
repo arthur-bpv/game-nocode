@@ -104,7 +104,7 @@ Dividida em dois painéis:
 
 ### Multiplayer LAN
 
-Duas contas SUAP IFRN entram em uma sala privada por código. O servidor dedicado decide movimento, colisões, etapas da atividade e desfechos. O cliente Godot envia intenções e representa as posições recebidas. Na inspeção inicial, um jogador lê o terminal e o outro registra o diagnóstico.
+Duas contas institucionais entram em uma sala privada por código. O servidor dedicado decide movimento, colisões, etapas da atividade e desfechos. O cliente Godot envia intenções e representa as posições recebidas. Na inspeção inicial, um jogador lê o terminal e o outro registra o diagnóstico.
 
 [Implantação, restauração e testes do multiplayer LAN](multiplayer_lan.md)
 
