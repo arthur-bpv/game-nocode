@@ -246,7 +246,7 @@ func open_mission(mission: Control) -> void:
 	open_ui()
 	_active_mission = mission
 	_replay_button.visible = (
-		StudySession.topic_id in [StudySession.DEFAULT_TOPIC_ID, &"routing"]
+		StudySession.topic_id in StudySession.GUIDED_TOPIC_IDS
 		and task_id != &"" and StudySession.task_state(task_id) == &"completed"
 	)
 	$ScreenCenter/Screen/Content/Body.hide()

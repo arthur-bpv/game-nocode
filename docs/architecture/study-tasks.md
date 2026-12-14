@@ -336,3 +336,38 @@ indicada abaixo:
 | Sessão | RPC, NETBIOS |
 | Apresentação | SSL, TLS |
 | Aplicação | HTTPS, DHCP |
+
+## Segurança de Redes, Redes sem Fio e conclusão de assunto — 2026-12-14
+
+O catálogo passa a ter quatro assuntos obrigatórios. Os dois novos reaproveitam
+`world.tscn` e quatro salas, todos com atividades no tablet (`presentation = 1`).
+
+| Task | Sala | Base |
+| --- | --- | --- |
+| `pilares_seguranca` | superior esquerda | `decision_mission.gd` |
+| `regras_firewall` | central | `decision_mission.gd` |
+| `identificar_ataque` | superior direita | `decision_mission.gd` |
+| `canal_seguro_tls` | inferior direita | `ordering_mission.gd` |
+| `planejar_canais` | superior esquerda | cena própria, desenhada em `_draw_map` |
+| `conectar_wifi` | central | `ordering_mission.gd` |
+| `proteger_wifi` | superior direita | `decision_mission.gd` |
+| `diagnostico_sinal` | inferior direita | `decision_mission.gd` |
+
+Para criar uma atividade de decisão ou de sequência, estenda a base e preencha os
+dados em `_configure()`:
+
+- decisão: `concept`, `choices`, `summary` e `rounds` com `[pergunta, índice da resposta, dica, motivo]`;
+- sequência: `scope`, `concept`, `summary` e `steps` com `[etapa, dica, motivo]`, na ordem correta.
+
+O texto precisa caber no painel de 460 px de altura; `security_wireless_test.gd` verifica
+isso nos estados que percorre.
+
+Temas com portas, guia de salas e avisos de conclusão são listados em
+`StudySession.GUIDED_TOPIC_IDS`. Um tema novo com mapa guiado precisa entrar nessa lista e
+ter suas dicas em `ROOM_HINTS` (`world_controller.gd`).
+
+`scripts/ui/topic_complete_dialog.gd` substitui o aviso de "Tema concluído": pausa o jogo,
+mostra o distintivo do assunto e oferece próximo assunto, escolha de assunto ou ficar no mapa.
+Usa `PROCESS_MODE_ALWAYS`, e o teste correspondente clica nos botões de verdade.
+
+A badge da disciplina agora exige os quatro assuntos. Badges já gravadas são preservadas.

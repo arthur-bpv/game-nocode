@@ -57,11 +57,13 @@ var _destination: Label
 var _path: Array[Vector2i] = []
 var _from := Vector2i(-1, -1)
 var _current_room: StringName
+var _topic_id: StringName
 
 func _ready() -> void:
-	if StudySession.topic_id not in [StudySession.DEFAULT_TOPIC_ID, &"routing"]:
+	if StudySession.topic_id not in StudySession.GUIDED_TOPIC_IDS:
 		set_physics_process(false)
 		return
+	_topic_id = StudySession.topic_id
 
 	var details := $"../MapLayout/Details" as TileMapLayer
 	for partition in PARTITIONS:
@@ -175,6 +177,9 @@ func _room_interior(entry: Vector2i) -> Dictionary:
 	return seen
 
 func _refresh() -> void:
+	# Ao sair do mapa, a sessão volta ao assunto padrão antes de a cena ser trocada.
+	if StudySession.topic_id != _topic_id:
+		return
 	for task in StudySession.current_topic().tasks:
 		var slot := task.map_slot
 		var locked := StudySession.task_state(task.id) not in [&"available", &"completed"]

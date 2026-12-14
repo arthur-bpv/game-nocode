@@ -103,9 +103,9 @@ func _run() -> void:
 	assert(not notice.visible)
 	tablet.close_ui()
 	await process_frame
-	assert(notice.visible and not notice.get_node("%NextRoom").visible)
-	assert("Tema concluído" == notice.get_node("%Heading").text)
-	notice.get_node("Timer").timeout.emit()
+	var dialog := world.get_node("CanvasLayer/TopicCompleteDialog") as Control
+	assert(dialog.visible and paused and not notice.visible)
+	dialog.stay_button.pressed.emit()
 	await process_frame
 	world.queue_free()
 	await process_frame

@@ -2,8 +2,17 @@ extends Node
 
 const DISCIPLINE_BADGE_NOTICE := preload("res://scenes/ui/discipline_badge_notice.tscn")
 
+const TOPIC_DIALOG := preload("res://scripts/ui/topic_complete_dialog.gd")
 const COMPLETION_NOTICE := preload("res://scenes/ui/study_completion_notice.tscn")
 const ROOM_HINTS := {
+	&"pilares_seguranca": "No terminal, pressione [E] e classifique cada incidente.",
+	&"regras_firewall": "No terminal, pressione [E] e aplique as regras do firewall aos pacotes.",
+	&"identificar_ataque": "No terminal, pressione [E] e identifique o ataque pelos sintomas.",
+	&"canal_seguro_tls": "No terminal, pressione [E] e ordene a abertura do canal seguro.",
+	&"planejar_canais": "No terminal, pressione [E] e escolha o canal de cada roteador.",
+	&"conectar_wifi": "No terminal, pressione [E] e ordene a conexão do notebook.",
+	&"proteger_wifi": "No terminal, pressione [E] e escolha a proteção de cada rede.",
+	&"diagnostico_sinal": "No terminal, pressione [E] e resolva os problemas de sinal.",
 	&"rack_osi": "Arraste as camadas para as baias do rack, na ordem do modelo OSI.",
 	&"sinais_osi": "Leia a pista no monitor. Pise junto ao botão da camada e pressione [E].",
 	&"conecta_camadas": "No painel, pressione [E] e ligue cada camada OSI à camada TCP/IP correspondente.",
@@ -29,12 +38,15 @@ var _notice_timer: Timer
 var _pending_completion: StudyTask
 var _current_room: StringName
 var _badge_notice: Control
+var _topic_dialog: Control
 var _pending_badge: StudyDiscipline
 
 func _unhandled_input(event: InputEvent) -> void:
 	if not event.is_action_pressed("ui_cancel") or event.is_echo():
 		return
-	if tablet.visible:
+	if _topic_dialog != null and _topic_dialog.visible:
+		_topic_dialog.close()
+	elif tablet.visible:
 		tablet.close_ui()
 	elif pause_menu.visible:
 		pause_menu.handle_cancel()
@@ -52,9 +64,12 @@ func _ready() -> void:
 	add_child(_badge_notice)
 	StudySession.discipline_badge_earned.connect(_on_discipline_badge_earned)
 	var route := get_node_or_null("../../TcpIpRoute")
-	if route != null and StudySession.topic_id in [StudySession.DEFAULT_TOPIC_ID, &"routing"]:
+	if route != null and StudySession.topic_id in StudySession.GUIDED_TOPIC_IDS:
 		_notice = COMPLETION_NOTICE.instantiate()
 		add_child(_notice)
+		_topic_dialog = TOPIC_DIALOG.new()
+		_topic_dialog.name = "TopicCompleteDialog"
+		get_parent().add_child.call_deferred(_topic_dialog)
 		for label_name in ["Heading", "CompletedTitle", "NextRoom"]:
 			_notice.get_node("%" + label_name).add_theme_font_override("font", ThemeDB.fallback_font)
 		_notice_timer = _notice.get_node("Timer")
@@ -108,14 +123,19 @@ func _show_completion() -> void:
 	if _pending_completion == null or tablet.visible or pause_menu.visible:
 		return
 	var next := StudySession.next_available_task()
-	_notice.get_node("%Heading").text = "Atividade concluída" if next != null else "Tema concluído"
+	if next == null:
+		_pending_completion = null
+		_notice.hide()
+		_topic_dialog.open()
+		return
+	_notice.get_node("%Heading").text = "Atividade concluída"
 	_notice.get_node("%CompletedTitle").text = _pending_completion.title
 	var room: Label = _notice.get_node("%NextRoom")
 	if next != null:
 		var number := StudySession.current_topic().tasks.find(next) + 1
 		var next_text := "Sala %02d liberada · %s" if StudySession.current_topic().sequential else "Sugestão: sala %02d · %s"
 		room.text = next_text % [number, next.title]
-	room.visible = next != null
+	room.visible = true
 	_pending_completion = null
 	_notice.show()
 	_notice_timer.start()

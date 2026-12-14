@@ -8,6 +8,8 @@
 [ext_resource type="Texture2D" uid="uid://1tlfplwnkirh" path="res://assets/ui/story/networks_badge.png" id="networks_badge"]
 [ext_resource type="Texture2D" uid="uid://drkda2pdfeouc" path="res://assets/ui/story/protocols.png" id="protocols"]
 [ext_resource type="Texture2D" uid="uid://bxcd0t6qai580" path="res://assets/ui/story/routing.png" id="routing"]
+[ext_resource type="Texture2D" path="res://assets/ui/story/security.svg" id="security"]
+[ext_resource type="Texture2D" path="res://assets/ui/story/wireless.svg" id="wireless"]
 
 [sub_resource type="Resource" id="task_rack_osi"]
 script = ExtResource("4")
@@ -152,6 +154,104 @@ description = "Despache pacotes, configure rotas estáticas, compare caminhos e 
 map_scene = "res://scenes/world/world_routing.tscn"
 tasks = Array[ExtResource("4")]([SubResource("task_routing_diagnostics"), SubResource("task_routing_prefix_dispatch"), SubResource("task_routing_return_link"), SubResource("task_routing_table_lab"), SubResource("task_routing_cost_delivery"), SubResource("task_route_forwarding"), SubResource("task_routing_ttl_loop")])
 
+[sub_resource type="Resource" id="task_pilares_seguranca"]
+script = ExtResource("4")
+id = &"pilares_seguranca"
+title = "Pilares da segurança"
+mission_scene = "res://scenes/missions/pilares_seguranca.tscn"
+map_slot = &"sala_superior_esquerda_principal"
+presentation = 1
+terminal_offset = Vector2(0, 32)
+show_task_beacon = true
+
+[sub_resource type="Resource" id="task_regras_firewall"]
+script = ExtResource("4")
+id = &"regras_firewall"
+title = "Guarda do firewall"
+mission_scene = "res://scenes/missions/regras_firewall.tscn"
+map_slot = &"sala_central_principal"
+presentation = 1
+terminal_offset = Vector2(0, 16)
+show_task_beacon = true
+
+[sub_resource type="Resource" id="task_identificar_ataque"]
+script = ExtResource("4")
+id = &"identificar_ataque"
+title = "Central de incidentes"
+mission_scene = "res://scenes/missions/identificar_ataque.tscn"
+map_slot = &"sala_superior_direita_principal"
+presentation = 1
+terminal_offset = Vector2(0, 32)
+show_task_beacon = true
+
+[sub_resource type="Resource" id="task_canal_seguro_tls"]
+script = ExtResource("4")
+id = &"canal_seguro_tls"
+title = "Abrir um canal HTTPS"
+mission_scene = "res://scenes/missions/canal_seguro_tls.tscn"
+map_slot = &"sala_inferior_direita_principal"
+presentation = 1
+terminal_offset = Vector2(0, 28)
+show_task_beacon = true
+
+[sub_resource type="Resource" id="seguranca"]
+script = ExtResource("3")
+id = &"seguranca"
+title = "Segurança de Redes"
+icon = ExtResource("security")
+description = "Proteja a estação: avalie incidentes, aplique regras de firewall e abra um canal seguro."
+map_scene = "res://scenes/world/world.tscn"
+tasks = Array[ExtResource("4")]([SubResource("task_pilares_seguranca"), SubResource("task_regras_firewall"), SubResource("task_identificar_ataque"), SubResource("task_canal_seguro_tls")])
+
+[sub_resource type="Resource" id="task_planejar_canais"]
+script = ExtResource("4")
+id = &"planejar_canais"
+title = "Canais de Wi-Fi"
+mission_scene = "res://scenes/missions/planejar_canais.tscn"
+map_slot = &"sala_superior_esquerda_principal"
+presentation = 1
+terminal_offset = Vector2(0, 32)
+show_task_beacon = true
+
+[sub_resource type="Resource" id="task_conectar_wifi"]
+script = ExtResource("4")
+id = &"conectar_wifi"
+title = "Entrando na rede Wi-Fi"
+mission_scene = "res://scenes/missions/conectar_wifi.tscn"
+map_slot = &"sala_central_principal"
+presentation = 1
+terminal_offset = Vector2(0, 16)
+show_task_beacon = true
+
+[sub_resource type="Resource" id="task_proteger_wifi"]
+script = ExtResource("4")
+id = &"proteger_wifi"
+title = "Blindar a rede sem fio"
+mission_scene = "res://scenes/missions/proteger_wifi.tscn"
+map_slot = &"sala_superior_direita_principal"
+presentation = 1
+terminal_offset = Vector2(0, 32)
+show_task_beacon = true
+
+[sub_resource type="Resource" id="task_diagnostico_sinal"]
+script = ExtResource("4")
+id = &"diagnostico_sinal"
+title = "Diagnóstico de sinal"
+mission_scene = "res://scenes/missions/diagnostico_sinal.tscn"
+map_slot = &"sala_inferior_direita_principal"
+presentation = 1
+terminal_offset = Vector2(0, 28)
+show_task_beacon = true
+
+[sub_resource type="Resource" id="redes_sem_fio"]
+script = ExtResource("3")
+id = &"redes_sem_fio"
+title = "Redes sem Fio"
+icon = ExtResource("wireless")
+description = "Planeje canais, conecte um dispositivo, proteja a rede e resolva problemas de sinal."
+map_scene = "res://scenes/world/world.tscn"
+tasks = Array[ExtResource("4")]([SubResource("task_planejar_canais"), SubResource("task_conectar_wifi"), SubResource("task_proteger_wifi"), SubResource("task_diagnostico_sinal")])
+
 [sub_resource type="Resource" id="redes"]
 script = ExtResource("2")
 id = &"redes"
@@ -159,7 +259,7 @@ title = "Redes de Computadores"
 icon = ExtResource("networks")
 badge_icon = ExtResource("networks_badge")
 map_scene = "res://scenes/world/world.tscn"
-topics = Array[ExtResource("3")]([SubResource("tcp_osi"), SubResource("routing")])
+topics = Array[ExtResource("3")]([SubResource("tcp_osi"), SubResource("routing"), SubResource("seguranca"), SubResource("redes_sem_fio")])
 
 [resource]
 script = ExtResource("1")

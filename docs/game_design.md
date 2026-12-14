@@ -115,6 +115,9 @@ Duas contas institucionais entram em uma sala privada por código. O servidor de
 | Temática | Problemas Gerados |
 |---|---|
 | TCP/IP e Modelo OSI | Cabos desconectados, IPs errados, rotas quebradas, pacotes perdidos |
+| Roteamento Estático e Dinâmico | Rotas ausentes, caminhos caros, falhas de convergência, loops |
+| Segurança de Redes | Incidentes, regras de firewall, ataques, abertura de canal seguro |
+| Redes sem Fio | Interferência de canais, conexão, proteção da rede, sinal fraco ou congestionado |
 | (futuras) | ... |
 
 ---

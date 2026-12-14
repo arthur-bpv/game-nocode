@@ -24,7 +24,7 @@ func _ready() -> void:
 	if not notice.is_empty():
 		%ProgressFeedback.text = notice
 		%ProgressFeedback.show()
-	if PlayerData.story_topic != &"":
+	if PlayerData.story_discipline != &"":
 		var discipline := PlayerData.story_discipline
 		var topic := PlayerData.story_topic
 		PlayerData.story_discipline = &""

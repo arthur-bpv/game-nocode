@@ -6,6 +6,8 @@ signal discipline_badge_earned(discipline_id: StringName)
 
 const DEFAULT_DISCIPLINE_ID: StringName = &"redes"
 const DEFAULT_TOPIC_ID: StringName = &"tcp_ip_modelo_osi"
+# Temas com portas, guia até a próxima sala e avisos de conclusão.
+const GUIDED_TOPIC_IDS: Array[StringName] = [DEFAULT_TOPIC_ID, &"routing", &"seguranca", &"redes_sem_fio"]
 const COMPLETIONS_PATH := "user://completed_topics.cfg"
 const STORY_SECTION := "_netbot_story"
 const BADGES_SECTION := "_netbot_discipline_badges"

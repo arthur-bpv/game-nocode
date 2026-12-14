@@ -32,6 +32,12 @@ func _run() -> void:
 	for task in discipline.topics[0].tasks.slice(1):
 		assert(session.complete(task.id))
 	assert(session.discipline_summary(discipline).completed == 1)
+	# Os assuntos sem roteiro próprio neste teste também contam para o distintivo.
+	for extra in discipline.topics.slice(2):
+		assert(session.select(discipline.id, extra.id))
+		for task in extra.tasks:
+			assert(session.complete(task.id))
+	assert(session.select(discipline.id, discipline.topics[0].id))
 
 	await _return_from_world()
 	assert(_button("LaunchButton").text == "Revisar")

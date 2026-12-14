@@ -20,7 +20,7 @@ func _run() -> void:
 	var badge_signals: Array[StringName] = []
 	session.discipline_badge_earned.connect(func(id: StringName) -> void: badge_signals.append(id))
 
-	assert(session.discipline_summary(discipline) == {"completed": 0, "total": 2, "earned": false})
+	assert(session.discipline_summary(discipline) == {"completed": 0, "total": 4, "earned": false})
 	assert(session.topic_summary(discipline, protocols).state == &"not_started")
 	assert(not session.complete(protocols.tasks[1].id), "A ordem pedagógica continua bloqueando as próximas tasks.")
 	assert(session.complete(protocols.tasks[0].id))
@@ -39,13 +39,20 @@ func _run() -> void:
 		assert(session.complete(task.id))
 	assert(session.topic_summary(discipline, protocols).state == &"completed")
 	assert(session.topic_completed(discipline.id, protocols.id))
-	assert(session.discipline_summary(discipline) == {"completed": 1, "total": 2, "earned": false})
+	assert(session.discipline_summary(discipline) == {"completed": 1, "total": 4, "earned": false})
 	assert(not session.badge_earned(discipline.id) and badge_signals.is_empty())
 
 	assert(session.select(discipline.id, routing.id))
 	for task in routing.tasks:
 		assert(session.complete(task.id))
-	assert(session.discipline_summary(discipline) == {"completed": 2, "total": 2, "earned": true})
+	assert(session.discipline_summary(discipline) == {"completed": 2, "total": 4, "earned": false})
+	for extra in discipline.topics.slice(2):
+		assert(badge_signals.is_empty())
+		assert(session.select(discipline.id, extra.id))
+		for task in extra.tasks:
+			assert(session.complete(task.id))
+	assert(session.discipline_summary(discipline) == {"completed": 4, "total": 4, "earned": true})
+	assert(session.select(discipline.id, routing.id))
 	assert(badge_signals == [discipline.id])
 	assert(not session.complete(routing.tasks[0].id))
 	assert(badge_signals == [discipline.id])
@@ -73,7 +80,7 @@ func _run() -> void:
 	assert(not session.badge_earned(discipline.id))
 	assert(not session.topic_completed(discipline.id, routing.id))
 	reloaded = _load_session(path)
-	assert(reloaded.discipline_summary(discipline) == {"completed": 0, "total": 2, "earned": false})
+	assert(reloaded.discipline_summary(discipline) == {"completed": 0, "total": 4, "earned": false})
 	assert(reloaded.topic_summary(discipline, protocols).state == &"not_started")
 	assert(not reloaded.topic_completed(discipline.id, routing.id))
 	reloaded.queue_free()

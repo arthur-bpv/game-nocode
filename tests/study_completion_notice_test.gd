@@ -37,10 +37,14 @@ func _run() -> void:
 	for index in range(2, tasks.size()):
 		assert(session.complete(tasks[index].id))
 		await process_frame
-		assert(not paused and notice.visible)
-		assert(tasks[index].title == notice.get_node("%CompletedTitle").text)
-	assert("Tema concluído" == notice.get_node("%Heading").text)
-	assert(not notice.get_node("%NextRoom").visible)
+		if index < tasks.size() - 1:
+			assert(not paused and notice.visible)
+			assert(tasks[index].title == notice.get_node("%CompletedTitle").text)
+	var dialog := canvas.get_node("TopicCompleteDialog") as Control
+	assert(paused and dialog.visible and not notice.visible)
+	assert(dialog.next_button.visible and "Roteamento" in dialog.next_button.text)
+	dialog.stay_button.pressed.emit()
+	assert(not paused and not dialog.visible)
 
 	world.queue_free()
 	await process_frame

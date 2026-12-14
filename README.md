@@ -63,19 +63,27 @@ As disciplinas, temas e tasks ficam declarados em um catálogo de dados (`data/s
 
 ## Disciplinas, temas e missões
 
-O catálogo atual cobre a disciplina de Redes de Computadores, no tema **Protocolos e Endereçamento (TCP/IP e Modelo OSI)**:
+O catálogo (`data/study/catalog.tres`) cobre a disciplina de Redes de Computadores em quatro assuntos. As atividades de cada assunto são liberadas em sequência.
 
-| Task | Sala no mapa | Apresentação |
-| --- | --- | --- |
-| `sinais_osi` | inferior esquerda | física no mapa |
-| `conecta_camadas` | superior direita | terminal + painel de conexões OSI/TCP-IP |
-| `rack_osi` | inferior central | física no mapa |
-| `encapsulamento_esteira` | octogonal superior esquerda | terminal com atividade de encapsulamento |
-| `inspecao_pacotes` | inferior centro-direita | estação física com painel no tablet |
-| `escolher_transporte` | central | decisão TCP ou UDP |
-| `reparar_encapsulamento` | inferior direita | reconstrução de estruturas aninhadas |
+| Assunto | Atividades |
+| --- | --- |
+| Protocolos e Endereçamento | montagem do rack OSI, decodificador de camadas, correspondência OSI e TCP/IP, encapsulamento de uma página, TCP ou UDP, reparo do encapsulamento e inspeção de pacotes |
+| Roteamento Estático e Dinâmico | rota estática ou protocolo dinâmico, despacho por prefixo, rotas de ida e volta, DNS, caminho de menor custo, convergência de rotas e loop de TTL |
+| Segurança de Redes | pilares da segurança, regras de firewall, identificação de ataques e handshake TLS 1.3 |
+| Redes sem Fio | canais em 2,4 GHz, conexão a uma rede WPA2, escolha da proteção e diagnóstico de sinal |
 
-Outros temas e disciplinas podem ser adicionados ao catálogo seguindo o mesmo contrato, sem necessidade de reescrever o sistema de progresso ou o menu.
+As atividades de Segurança de Redes e Redes sem Fio são guiadas: apresentam os conceitos em linguagem simples, fazem uma pergunta por vez, dão uma dica no erro, explicam o acerto e terminam com um resumo.
+
+### Conclusão e distintivos
+
+- Ao concluir todas as atividades de um assunto, o jogo mostra uma mensagem com o distintivo conquistado e as opções de seguir para o próximo assunto, escolher outro ou ficar no mapa.
+- Os distintivos de assunto ficam no **Perfil**.
+- A badge da disciplina exige os quatro assuntos.
+- **Esc** abre a pausa, com as opções de voltar ao menu ou sair.
+
+O progresso é salvo localmente, por aparelho (ou por navegador, na versão web). Não há identificação de jogador nem histórico de tentativas.
+
+Outros temas e disciplinas podem ser adicionados ao catálogo seguindo o mesmo contrato. Veja [`docs/architecture/study-tasks.md`](docs/architecture/study-tasks.md).
 
 ## Modo Multiplayer LAN
 
@@ -137,6 +145,21 @@ A implantação completa (Docker Compose com proxy Caddy, servidor Go e banco Po
    godot --path .
    ```
 
+### Versão web
+
+A versão publicada do modo história está em <https://netbot-ten.vercel.app>. O multiplayer LAN não foi preparado nem testado para o navegador.
+
+Para gerar os arquivos, instale os *export templates* do Godot 4.7.2 e use o preset `Web` (`export_presets.cfg`):
+
+```bash
+mkdir -p ../game-nocode-web
+godot --headless --path . --export-release Web ../game-nocode-web/index.html
+python3 -m http.server 8060 --bind 127.0.0.1 --directory ../game-nocode-web   # teste local
+cd ../game-nocode-web && npx vercel deploy --prod                             # publicação
+```
+
+O projeto no Vercel não está ligado ao GitHub: um `git push` não atualiza o site. Limitações conhecidas na web: alguns símbolos de estado aparecem como quadradinhos e o botão de sair não fecha a aba.
+
 ### Modo multiplayer LAN (requer Go e Docker)
 
 O servidor dedicado fica em [`server/`](server). Resumo rápido (veja o passo a passo completo em [`docs/multiplayer_lan.md`](docs/multiplayer_lan.md)):
@@ -160,6 +183,8 @@ Com o servidor no ar, informe o IP configurado em `PUBLIC_URL` na tela **Multipl
 godot --headless --path . --script res://tests/study_progress_test.gd
 godot --headless --path . --script res://tests/study_runtime_test.gd
 godot --headless --path . --script res://tests/ui_runtime_test.gd
+godot --headless --path . --script res://tests/security_wireless_test.gd
+godot --headless --path . --script res://tests/topic_complete_dialog_test.gd
 
 # Testes do servidor multiplayer (Go)
 cd server
